@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { @apply bg-bg; }
+  body { @apply bg-bg font-sans text-zinc-100 antialiased; }
+}
+
+@layer components {
+  /* ── Buttons ─────────────────────────────────────── */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red/70 focus-visible:ring-offset-2 focus-visible:ring-offset-bg;
+  }
+  .btn-primary {
+    @apply btn bg-red text-white hover:bg-red-hover active:scale-[0.98];
+  }
+  .btn-secondary {
+    @apply btn bg-surface-3 text-zinc-200 hover:bg-zinc-700 active:scale-[0.98];
+  }
+  .btn-ghost {
+    @apply btn bg-transparent text-zinc-400 hover:bg-white/5 hover:text-zinc-200 active:scale-[0.98];
+  }
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs;
+  }
+
+  /* ── Cards ───────────────────────────────────────── */
+  .card {
+    @apply rounded-xl border border-white/5 bg-surface;
+  }
+  .card-hover {
+    @apply card transition-colors hover:border-white/10 hover:bg-surface-2;
+  }
+
+  /* ── Badges ──────────────────────────────────────── */
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider;
+  }
+  .badge-live {
+    @apply badge bg-live/15 text-live;
+  }
+  .badge-final {
+    @apply badge bg-white/10 text-zinc-200 border border-white/10;
+  }
+  .badge-preview {
+    @apply badge border border-zinc-700 text-zinc-500;
+  }
+  .badge-delayed {
+    @apply badge bg-amber-500/15 text-amber-400;
+  }
+
+  /* ── Form inputs ─────────────────────────────────── */
+  .input {
+    @apply w-full rounded-lg border border-zinc-700 bg-surface-3 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 transition-colors focus:border-red/40 focus:outline-none focus:ring-1 focus:ring-red/30;
+  }
+
+  /* ── Tab navigation ──────────────────────────────── */
+  .tab-btn {
+    @apply px-4 py-2 text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-200;
+  }
+  .tab-btn-active {
+    @apply tab-btn text-zinc-100;
+  }
+
+  /* ── Section label (eyebrow text) ────────────────── */
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500;
+  }
+
+  /* ── Divider ─────────────────────────────────────── */
+  .divider {
+    @apply border-t border-white/5;
+  }
+}

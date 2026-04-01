@@ -1,0 +1,62 @@
+{{define "multiview"}}
+{{template "page-start" (dict "Title" "Multiview · Homeplate" "Page" .)}}
+{{with .Data}}
+<div class="space-y-6">
+
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <p class="eyebrow">Multiview</p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight text-zinc-100">Stream wall</h1>
+      <p class="mt-1 text-sm text-zinc-500">Pick 2–4 live games. Homeplate hands them to ffmpeg and exposes a local playlist.</p>
+    </div>
+    {{if .IsRunning}}
+    <div class="flex flex-wrap gap-2">
+      <a href="{{.PlaylistURL}}" class="btn btn-primary">▶ Open playlist</a>
+      <form method="POST" action="/multiview/stop">
+        <button type="submit" class="btn btn-secondary">■ Stop</button>
+      </form>
+    </div>
+    {{end}}
+  </div>
+
+  {{if .Message}}
+  <div class="rounded-xl border border-emerald-500/20 bg-emerald-500/8 px-4 py-3 text-sm text-emerald-300">{{.Message}}</div>
+  {{end}}
+  {{if .Error}}
+  <div class="rounded-xl border border-red/20 bg-red/8 px-4 py-3 text-sm text-red-300">{{.Error}}</div>
+  {{end}}
+
+  {{if .IsRunning}}
+  <div class="card p-5">
+    <p class="eyebrow mb-3">Active inputs</p>
+    <ul class="space-y-2">
+      {{range .Streams}}
+      <li class="rounded-lg bg-surface-3 px-3 py-2 font-mono text-xs text-zinc-300">{{.}}</li>
+      {{end}}
+    </ul>
+  </div>
+  {{end}}
+
+  <form method="POST" action="/multiview/start" class="space-y-4">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {{range .Games}}
+      <label class="group flex cursor-pointer items-center gap-4 rounded-xl border border-white/5 bg-surface p-4 transition-colors hover:border-white/10 hover:bg-surface-2 has-[:checked]:border-red/30 has-[:checked]:bg-red/5">
+        <input type="checkbox" name="streams" value="{{.StreamURL}}" class="h-4 w-4 rounded border-zinc-600 bg-surface-3 text-red">
+        <div class="min-w-0 flex-1">
+          <div class="text-sm font-semibold text-zinc-100">{{.Label}}</div>
+          <div class="mt-0.5 text-xs text-zinc-500 capitalize">{{gameStatusLabel .Status}}</div>
+        </div>
+        <span class="badge-{{statusClass (gameStatusLabel .Status)}}">{{gameStatusLabel .Status}}</span>
+      </label>
+      {{end}}
+    </div>
+
+    <button type="submit" class="btn btn-primary" {{if .IsRunning}}disabled{{end}}>
+      Start multiview
+    </button>
+  </form>
+
+</div>
+{{end}}
+{{template "page-end" .}}
+{{end}}

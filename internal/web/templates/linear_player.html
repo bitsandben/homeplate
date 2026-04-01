@@ -1,0 +1,115 @@
+{{define "linear-player"}}
+{{template "page-start" (dict "Title" (printf "%s · Homeplate" .Data.Title) "Page" .)}}
+{{with .Data}}
+<link rel="stylesheet" href="/static/videojs/video-js.min.css">
+<style>
+  #linear-player { width: 100%; background: #000; display: block; }
+  .video-js { width: 100% !important; max-width: 100%; background: #000; }
+  .video-js .vjs-tech { object-fit: contain; }
+</style>
+
+<div class="space-y-6">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div class="min-w-0">
+      <a href="/" class="inline-flex items-center gap-1 text-sm text-zinc-500 transition-colors hover:text-zinc-300">← Back to games</a>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight text-zinc-100">{{.Title}}</h1>
+    </div>
+    <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+      {{if .StopURL}}
+      <form method="POST" action="{{.StopURL}}">
+        <button type="submit"
+                class="inline-flex h-11 items-center justify-center rounded-full border border-red/35 bg-red/10 px-4 text-sm font-semibold text-red-200 transition-all duration-150 hover:border-red/50 hover:bg-red/20 hover:text-red-100 sm:h-9"
+                title="Stop multiview"
+                aria-label="Stop multiview">
+          Stop
+        </button>
+      </form>
+      {{end}}
+      <a href="{{.ChromecastURL}}"
+         target="_blank"
+         rel="noreferrer"
+         class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-zinc-300 transition-all duration-150 hover:border-white/20 hover:bg-white/[0.08] hover:text-white sm:h-9 sm:w-9"
+         title="Send to Chromecast"
+         aria-label="Send to Chromecast">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 18a3 3 0 0 1 3 3" />
+          <path d="M3 14a7 7 0 0 1 7 7" />
+          <path d="M3 10a11 11 0 0 1 11 11" />
+          <path d="M6 5h12a1 1 0 0 1 1 1v8" />
+        </svg>
+      </a>
+    </div>
+  </div>
+
+  {{if eq .LinkType "chromecast"}}
+  <div class="rounded-xl border border-white/10 bg-surface px-5 py-5">
+    <a href="{{.ChromecastURL}}" target="_blank" rel="noreferrer" class="btn btn-primary gap-2">
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 18a3 3 0 0 1 3 3" />
+        <path d="M3 14a7 7 0 0 1 7 7" />
+        <path d="M3 10a11 11 0 0 1 11 11" />
+        <path d="M6 5h12a1 1 0 0 1 1 1v8" />
+      </svg>
+      Cast {{.Title}}
+    </a>
+    <p class="mt-2 text-xs text-zinc-600">Opens via chromecast.link in a new tab</p>
+  </div>
+  {{else}}
+  <div class="rounded-xl shadow-2xl shadow-black/60">
+    <video id="linear-player" class="video-js vjs-big-play-centered" controls playsinline preload="auto"></video>
+  </div>
+  {{end}}
+</div>
+
+{{if ne .LinkType "chromecast"}}
+<script src="/static/videojs/video.min.js"></script>
+<script>
+(function () {
+  if (typeof videojs === 'undefined') {
+    return;
+  }
+
+  var player = videojs('linear-player', {
+    controls: true,
+    autoplay: false,
+    preload: 'auto',
+    fluid: true,
+    aspectRatio: '16:9',
+    liveui: true,
+    html5: {
+      vhs: {
+        overrideNative: true
+      }
+    }
+  });
+
+  player.src({ src: '{{.StreamURL}}', type: 'application/x-mpegURL' });
+  player.muted(false);
+  player.pause();
+
+  {{if .StopOnUnload}}
+  var stopURL = '{{.StopURL}}';
+  var stopped = false;
+  function stopMultiviewOnUnload() {
+    if (stopped || !stopURL) {
+      return;
+    }
+    stopped = true;
+    try {
+      var payload = new Blob([], { type: 'application/x-www-form-urlencoded' });
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(stopURL, payload);
+        return;
+      }
+      fetch(stopURL, { method: 'POST', keepalive: true, credentials: 'same-origin' });
+    } catch (_) {
+    }
+  }
+  window.addEventListener('unload', stopMultiviewOnUnload);
+  {{end}}
+})();
+</script>
+{{end}}
+{{end}}
+{{template "page-end" .}}
+{{end}}

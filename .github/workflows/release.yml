@@ -1,0 +1,84 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build Tailwind CSS
+        working-directory: go
+        run: |
+          npm install
+          npm run css
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Run tests
+        working-directory: go
+        run: go test ./...
+
+      - name: Build binaries
+        run: |
+          mkdir -p dist
+          cd go
+          GOOS=linux   GOARCH=amd64 go build -ldflags="-s -w" -o ../dist/homeplate-linux-amd64    ./cmd/homeplate
+          GOOS=linux   GOARCH=arm64 go build -ldflags="-s -w" -o ../dist/homeplate-linux-arm64    ./cmd/homeplate
+          GOOS=darwin  GOARCH=arm64 go build -ldflags="-s -w" -o ../dist/homeplate-darwin-arm64   ./cmd/homeplate
+          GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o ../dist/homeplate-windows-amd64.exe ./cmd/homeplate
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest
+
+      - name: Build and push multi-arch image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: Dockerfile.vpn
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

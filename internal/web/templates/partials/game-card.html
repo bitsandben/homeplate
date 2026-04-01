@@ -1,0 +1,121 @@
+{{define "game-card"}}
+<article class="card-hover group flex flex-col {{if or .Away.IsFavorite .Home.IsFavorite}}ring-1 ring-inset ring-red/25{{end}} {{if .IsBlackedOut}}opacity-50{{end}}">
+
+  {{if eq (gameStatusLabel .Status) "LIVE"}}
+  <div class="h-px rounded-t-xl bg-live/60"></div>
+  {{else if eq (gameStatusLabel .Status) "FINAL"}}
+  <div class="h-px rounded-t-xl bg-zinc-500/50"></div>
+  {{else if eq (gameStatusLabel .Status) "PREVIEW"}}
+  <div class="h-px rounded-t-xl bg-zinc-700/80"></div>
+  {{else if eq (gameStatusLabel .Status) "DELAYED"}}
+  <div class="h-px rounded-t-xl bg-amber-400/40"></div>
+  {{end}}
+
+  <div class="flex items-center justify-between px-4 pt-4 pb-3">
+    {{if eq (gameStatusLabel .Status) "LIVE"}}
+    <span class="badge-live inline-flex items-center gap-1.5">
+      <span class="relative flex h-2 w-2">
+        <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-live opacity-75"></span>
+        <span class="relative inline-flex h-2 w-2 rounded-full bg-live"></span>
+      </span>
+      Live
+    </span>
+    {{else}}
+    <span class="badge-{{statusClass (gameStatusLabel .Status)}}">{{gameStatusLabel .Status}}</span>
+    {{end}}
+    {{if .FreeGame}}<span class="inline-flex items-center rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-400">Free</span>{{end}}
+    <div class="text-right">
+      <time class="text-xs font-medium text-zinc-400"
+            datetime="{{.ScheduledStartISO}}"
+            title="{{.FormattedGameTime}} {{.TimezoneLabel}} ({{if eq .TimeFormat "24h"}}24-hour{{else}}12-hour{{end}} time)">{{.FormattedGameTime}}</time>
+      <div class="text-[11px] text-zinc-600">{{if .NationalChannel}}<span class="text-zinc-400 font-medium">{{.NationalChannel}}</span>{{if .VenueName}} · {{end}}{{end}}{{.VenueName}}</div>
+    </div>
+  </div>
+
+  <div class="px-4 pb-4 space-y-0.5">
+
+    <div class="flex items-center justify-between py-1.5">
+      <div class="flex items-center gap-3 min-w-0">
+        {{with teamLogoURL .Away.TeamID}}
+        <img src="{{.}}" alt="" class="h-8 w-8 shrink-0 object-contain" loading="lazy" onerror="this.style.display='none'">
+        {{end}}
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="text-sm font-bold {{if .Away.IsFavorite}}text-red{{else if and .Away.IsWinner .Away.ShowScore}}text-zinc-100{{else if .Away.ShowScore}}text-zinc-500{{else}}text-zinc-100{{end}}">{{.Away.Abbr}}</span>
+            {{if .Away.IsFavorite}}<span class="text-red text-[10px] leading-none">★</span>{{end}}
+          </div>
+          <div class="text-[11px] text-zinc-600 truncate">{{if .AwayChannel}}{{.AwayChannel}}{{else}}{{.Away.Name}}{{end}}</div>
+        </div>
+      </div>
+      {{if .Away.ShowScore}}
+      <span class="text-2xl font-black tabular-nums {{if .Away.IsWinner}}text-zinc-100{{else}}text-zinc-600{{end}}">{{.Away.Score}}</span>
+      {{end}}
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="flex items-center justify-between py-1.5">
+      <div class="flex items-center gap-3 min-w-0">
+        {{with teamLogoURL .Home.TeamID}}
+        <img src="{{.}}" alt="" class="h-8 w-8 shrink-0 object-contain" loading="lazy" onerror="this.style.display='none'">
+        {{end}}
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="text-sm font-bold {{if .Home.IsFavorite}}text-red{{else if and .Home.IsWinner .Home.ShowScore}}text-zinc-100{{else if .Home.ShowScore}}text-zinc-500{{else}}text-zinc-100{{end}}">{{.Home.Abbr}}</span>
+            {{if .Home.IsFavorite}}<span class="text-red text-[10px] leading-none">★</span>{{end}}
+          </div>
+          <div class="text-[11px] text-zinc-600 truncate">{{if .HomeChannel}}{{.HomeChannel}}{{else}}{{.Home.Name}}{{end}}</div>
+        </div>
+      </div>
+      {{if .Home.ShowScore}}
+      <span class="text-2xl font-black tabular-nums {{if .Home.IsWinner}}text-zinc-100{{else}}text-zinc-600{{end}}">{{.Home.Score}}</span>
+      {{end}}
+    </div>
+  </div>
+
+  <div class="mt-auto border-t border-white/5 px-3 py-4 sm:px-4">
+    <div class="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
+      {{if .IsBlackedOut}}
+        {{if .VPNAvailable}}
+          <a id="watch-{{.GamePk}}"
+             href="{{.WatchURL}}"
+             data-watch-path="{{.WatchPath}}"
+             data-cast="{{if .WatchNewTab}}true{{else}}false{{end}}"
+             data-cast-title="{{.Away.Abbr}} @ {{.Home.Abbr}}"
+             {{if .WatchNewTab}}target="_blank" rel="noreferrer"{{end}}
+             title="{{if .VPNConnected}}Stream may be available via VPN{{else}}VPN not connected — stream may be blacked out{{end}}"
+             class="btn btn-sm min-h-[44px] justify-center whitespace-nowrap px-4 py-2 sm:flex-none border border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20">
+            {{if .VPNConnected}}▶ Watch (VPN){{else}}Blacked Out{{end}}
+          </a>
+        {{else}}
+          <span class="btn btn-sm min-h-[44px] justify-center whitespace-nowrap px-4 py-2 sm:flex-none border border-white/10 text-zinc-600 cursor-not-allowed" title="This game is blacked out. Configure a VPN to watch.">
+            Blacked Out
+          </span>
+        {{end}}
+      {{else}}
+        <a id="watch-{{.GamePk}}"
+           href="{{.WatchURL}}"
+           data-watch-path="{{.WatchPath}}"
+           data-cast="{{if .WatchNewTab}}true{{else}}false{{end}}"
+           data-cast-title="{{.Away.Abbr}} @ {{.Home.Abbr}}"
+           {{if .WatchNewTab}}target="_blank" rel="noreferrer"{{end}}
+           class="btn btn-primary btn-sm min-h-[44px] justify-center whitespace-nowrap px-4 py-2 sm:flex-none">
+          {{.WatchLabel}}
+        </a>
+      {{end}}
+      <button type="button"
+              class="mv-add-btn btn btn-ghost btn-sm min-h-[44px] justify-center whitespace-nowrap border border-white/10 bg-white/[0.02] px-3 py-2 hover:border-white/20 sm:flex-none"
+              data-stream="{{.MultiviewStreamURL}}"
+              data-label="{{.Away.Abbr}} @ {{.Home.Abbr}}"
+              title="Add to multiview"
+              aria-label="Add to multiview">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+          <rect x="2" y="2" width="8" height="8" rx="1"/><rect x="14" y="2" width="8" height="8" rx="1"/>
+          <rect x="2" y="14" width="8" height="8" rx="1"/><rect x="14" y="14" width="8" height="8" rx="1"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+</article>
+{{end}}

@@ -1,0 +1,69 @@
+{{define "vpn-status"}}
+<div id="vpn-status-widget"
+     hx-get="/partials/vpn-status"
+     hx-trigger="every 3s"
+     hx-swap="outerHTML"
+     class="card p-5 space-y-5">
+
+  <div class="flex items-start justify-between gap-4">
+    <div>
+      <p class="eyebrow">VPN status</p>
+      <div class="mt-2 flex items-center gap-2.5">
+        {{if .Connected}}
+        <span class="relative flex h-2.5 w-2.5">
+          <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+          <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+        </span>
+        <span class="text-base font-semibold text-emerald-300 capitalize">{{.State}}</span>
+        {{else if eq .State "connecting"}}
+        <span class="relative flex h-2.5 w-2.5">
+          <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75"></span>
+          <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-amber-400"></span>
+        </span>
+        <span class="text-base font-semibold text-amber-300 capitalize">{{.State}}</span>
+        {{else if eq .State "error"}}
+        <span class="h-2.5 w-2.5 rounded-full bg-red"></span>
+        <span class="text-base font-semibold text-red-300 capitalize">{{.State}}</span>
+        {{else}}
+        <span class="h-2.5 w-2.5 rounded-full bg-zinc-600"></span>
+        <span class="text-base font-semibold text-zinc-400 capitalize">{{.State}}</span>
+        {{end}}
+      </div>
+      {{if .HasConfig}}
+      <p class="mt-1 text-xs text-zinc-500">
+        {{if .Protocol}}{{.Protocol}}{{end}}{{if .Interface}} · {{.Interface}}{{end}}
+      </p>
+      {{else}}
+      <p class="mt-1 text-xs text-zinc-600">No config uploaded yet.</p>
+      {{end}}
+    </div>
+
+    <div class="flex gap-2">
+      {{if .Connected}}
+      <form method="POST" action="/vpn/stop">
+        <button type="submit" class="btn btn-secondary btn-sm">Stop</button>
+      </form>
+      {{else}}
+      <form method="POST" action="/vpn/start">
+        <button type="submit" class="btn btn-primary btn-sm" {{if not .HasConfig}}disabled{{end}}>Start</button>
+      </form>
+      {{end}}
+      <form method="POST" action="/settings/vpn-killswitch">
+        <input type="hidden" name="enabled" value="{{if .KillSwitch}}off{{else}}on{{end}}">
+        <button type="submit" class="btn btn-ghost btn-sm">
+          Kill switch: <span class="{{if .KillSwitch}}text-emerald-400{{else}}text-zinc-500{{end}}">{{if .KillSwitch}}On{{else}}Off{{end}}</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  {{if .RecentLog}}
+  <div class="space-y-1.5">
+    <p class="eyebrow">Log (last 20 lines)</p>
+    <pre class="max-h-40 overflow-auto rounded-lg bg-black/40 p-3 text-xs leading-relaxed text-zinc-400 font-mono">{{range .RecentLog}}{{.}}
+{{end}}</pre>
+  </div>
+  {{end}}
+
+</div>
+{{end}}

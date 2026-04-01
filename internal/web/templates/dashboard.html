@@ -1,0 +1,184 @@
+{{define "dashboard"}}
+{{template "page-start" (dict "Title" (printf "Games – %s · Homeplate" .DateLabel) "Page" .)}}
+
+<div class="space-y-4 sm:space-y-6">
+  <div class="flex items-center gap-3">
+    <div class="flex items-center gap-1">
+      <a href="/date/{{.PrevDate}}?sport={{.SportID}}"
+         class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-lg text-zinc-500 hover:text-zinc-200 transition-colors">←</a>
+      <span class="px-2 text-base font-semibold text-zinc-100">{{.DateLabel}}</span>
+      <a href="/date/{{.NextDate}}?sport={{.SportID}}"
+         class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-lg text-zinc-500 hover:text-zinc-200 transition-colors">→</a>
+    </div>
+    <select onchange="window.location='/date/{{.CurrentDate}}?sport='+this.value"
+            class="input ml-auto w-auto py-1 text-xs text-zinc-400">
+      <option value="1"  {{if eq .SportID 1}}selected{{end}}>MLB</option>
+      <option value="11" {{if eq .SportID 11}}selected{{end}}>Triple-A</option>
+      <option value="12" {{if eq .SportID 12}}selected{{end}}>Double-A</option>
+      <option value="13" {{if eq .SportID 13}}selected{{end}}>High-A</option>
+      <option value="14" {{if eq .SportID 14}}selected{{end}}>Single-A</option>
+      <option value="16" {{if eq .SportID 16}}selected{{end}}>AFL</option>
+      <option value="23" {{if eq .SportID 23}}selected{{end}}>Winter League</option>
+      <option value="131" {{if eq .SportID 131}}selected{{end}}>LIDOM</option>
+      <option value="132" {{if eq .SportID 132}}selected{{end}}>LMP</option>
+    </select>
+  </div>
+
+  <div id="games-grid"
+       hx-get="/partials/games?date={{.CurrentDate}}&sport={{.SportID}}"
+       hx-trigger="every 30s"
+       hx-swap="innerHTML">
+    {{template "games-grid" .Data}}
+  </div>
+</div>
+
+<div id="mv-tray" style="position:fixed;bottom:0;left:0;right:0" class="z-50 hidden border-t border-white/10 bg-bg/95 shadow-2xl backdrop-blur-md">
+  <div class="mx-auto flex min-h-[76px] max-w-7xl flex-nowrap items-center gap-4 px-4 py-3 sm:px-6 lg:px-8">
+    <div class="min-w-0 sm:max-w-sm">
+      <p class="text-sm font-semibold text-zinc-100"><span id="mv-count">0</span> selected</p>
+      <p id="mv-labels" class="max-w-xs truncate text-xs text-zinc-500"></p>
+    </div>
+    <div class="ml-auto flex shrink-0 items-center gap-3">
+      <div id="mv-audio-block" class="min-h-[48px] w-[320px] rounded-lg border border-white/10 bg-white/[0.02] p-2 opacity-60">
+        <div class="flex items-center gap-2">
+          <label for="mv-audio-source" class="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Audio source:</label>
+          <select id="mv-audio-source" class="input h-8 w-[170px] min-w-0 py-1 text-xs"></select>
+        </div>
+      </div>
+      <button type="button" id="mv-clear" class="btn btn-ghost btn-sm text-zinc-400">Clear</button>
+      <button type="button" id="mv-start" class="btn btn-primary btn-sm" disabled>Start Multiview →</button>
+    </div>
+  </div>
+</div>
+
+<form id="mv-form" method="POST" action="/multiview/start" class="hidden"></form>
+
+<script>
+(function () {
+  var selected = []; // [{stream: string, label: string}]
+  var tray     = document.getElementById('mv-tray');
+  var countEl  = document.getElementById('mv-count');
+  var labelsEl = document.getElementById('mv-labels');
+  var audioBlock = document.getElementById('mv-audio-block');
+  var audioSelect = document.getElementById('mv-audio-source');
+  var startBtn = document.getElementById('mv-start');
+  var clearBtn = document.getElementById('mv-clear');
+  var form     = document.getElementById('mv-form');
+  var audioIndex = 0;
+
+  function audioPositionLabel(index, total) {
+    if (total === 2) {
+      return index === 0 ? 'Left box' : 'Right box';
+    }
+    var labels = ['Top left', 'Top right', 'Bottom left', 'Bottom right'];
+    return labels[index] || ('Box ' + (index + 1));
+  }
+
+  function renderAudioSelector() {
+    if (!audioBlock || !audioSelect) {
+      return;
+    }
+    var n = selected.length;
+    audioSelect.innerHTML = '';
+
+    if (n < 2) {
+      audioBlock.classList.add('opacity-60', 'pointer-events-none');
+      audioSelect.disabled = true;
+      var placeholder = document.createElement('option');
+      placeholder.value = '0';
+      placeholder.textContent = 'Pick 2 games';
+      audioSelect.appendChild(placeholder);
+      audioIndex = 0;
+      return;
+    }
+
+    if (audioIndex >= n) {
+      audioIndex = 0;
+    }
+
+    audioBlock.classList.remove('opacity-60', 'pointer-events-none');
+    audioSelect.disabled = false;
+    selected.forEach(function (s, idx) {
+      var option = document.createElement('option');
+      option.value = String(idx);
+      option.textContent = audioPositionLabel(idx, n);
+      audioSelect.appendChild(option);
+    });
+    audioSelect.value = String(audioIndex);
+  }
+
+  function updateButtons() {
+    document.querySelectorAll('.mv-add-btn').forEach(function (btn) {
+      var isSelected = selected.some(function (s) { return s.stream === btn.dataset.stream; });
+      btn.classList.toggle('border-red/40',  isSelected);
+      btn.classList.toggle('bg-red/10',      isSelected);
+      btn.classList.toggle('text-white',     isSelected);
+      btn.classList.toggle('border-white/10', !isSelected);
+      btn.disabled = !isSelected && selected.length >= 4;
+    });
+  }
+
+  function updateTray() {
+    var n = selected.length;
+    tray.classList.toggle('hidden', n === 0);
+    countEl.textContent  = n;
+    labelsEl.textContent = selected.map(function (s) { return s.label; }).join(', ');
+    startBtn.disabled    = n < 2 || n > 4;
+    startBtn.title       = n < 2 ? 'Pick at least 1 more game' : '';
+    renderAudioSelector();
+    updateButtons();
+  }
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('.mv-add-btn');
+    if (!btn) return;
+    var stream = btn.dataset.stream;
+    var label  = btn.dataset.label;
+    var idx    = selected.findIndex(function (s) { return s.stream === stream; });
+    if (idx === -1) {
+      if (selected.length < 4) selected.push({ stream: stream, label: label });
+    } else {
+      selected.splice(idx, 1);
+    }
+    updateTray();
+  });
+
+  document.body.addEventListener('htmx:afterSwap', function (e) {
+    if (e.detail && e.detail.target && e.detail.target.id === 'games-grid') {
+      updateButtons();
+    }
+  });
+
+  if (audioSelect) {
+    audioSelect.addEventListener('change', function () {
+      var next = parseInt(audioSelect.value, 10);
+      audioIndex = Number.isFinite(next) ? next : 0;
+    });
+  }
+
+  startBtn.addEventListener('click', function () {
+    form.innerHTML = '';
+    selected.forEach(function (s) {
+      var input   = document.createElement('input');
+      input.type  = 'hidden';
+      input.name  = 'streams';
+      input.value = s.stream;
+      form.appendChild(input);
+    });
+    var audioInput = document.createElement('input');
+    audioInput.type = 'hidden';
+    audioInput.name = 'audio_source';
+    audioInput.value = String(audioIndex);
+    form.appendChild(audioInput);
+    form.submit();
+  });
+
+  clearBtn.addEventListener('click', function () {
+    selected = [];
+    updateTray();
+  });
+})();
+</script>
+
+{{template "page-end" .}}
+{{end}}

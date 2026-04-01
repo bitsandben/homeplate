@@ -1,0 +1,20 @@
+{{define "cache-status"}}
+<div id="cache-status" class="space-y-2">
+  <div class="card divide-y divide-white/5">
+    {{range .}}
+    <div class="flex items-center justify-between px-4 py-3">
+      <div>
+        <span class="text-sm font-medium text-zinc-200">{{.Name}}</span>
+        <span class="ml-2 text-xs text-zinc-600">TTL {{.TTL}}</span>
+        {{if .UpdatedAt}}<span class="ml-2 text-xs text-zinc-600">· {{.UpdatedAt}}</span>{{end}}
+      </div>
+      <button hx-get="/clearcache?key={{.Key}}" hx-target="#cache-status"
+              class="btn btn-ghost btn-sm text-zinc-500 hover:text-zinc-200">Clear</button>
+    </div>
+    {{end}}
+  </div>
+  <button hx-get="/clearcache" hx-target="#cache-status" class="btn btn-secondary btn-sm">
+    Clear all cache
+  </button>
+</div>
+{{end}}

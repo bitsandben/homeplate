@@ -1,0 +1,113 @@
+{{define "games-grid"}}
+{{if .BestMatch}}
+{{with .BestMatch}}
+<div class="mb-4 rounded-xl border border-live/30 bg-gradient-to-br from-live/10 via-surface to-surface ring-1 ring-inset ring-live/20 sm:mb-3">
+  <div class="flex flex-col gap-4 px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5">
+    <div class="flex flex-col gap-3 min-w-0">
+      <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        {{if eq (gameStatusLabel .Status) "LIVE"}}
+        <span class="relative flex h-2 w-2 shrink-0">
+          <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-live opacity-75"></span>
+          <span class="relative inline-flex h-2 w-2 rounded-full bg-live"></span>
+        </span>
+        <span class="eyebrow text-live/80">Best Match · Live now</span>
+        {{else if eq (gameStatusLabel .Status) "PREVIEW"}}
+        <span class="eyebrow text-live/80">Best Match · Upcoming</span>
+        {{else}}
+        <span class="eyebrow text-live/80">Best Match</span>
+        {{end}}
+      </div>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+        {{with teamLogoURL .Away.TeamID}}<img src="{{.}}" alt="" class="h-10 w-10 shrink-0 object-contain" loading="lazy" onerror="this.style.display='none'">{{end}}
+        <span class="text-2xl font-black tracking-tight text-zinc-100">{{.Away.Abbr}}</span>
+        <span class="font-light text-zinc-600">@</span>
+        <span class="text-2xl font-black tracking-tight text-zinc-100">{{.Home.Abbr}}</span>
+        {{with teamLogoURL .Home.TeamID}}<img src="{{.}}" alt="" class="h-10 w-10 shrink-0 object-contain" loading="lazy" onerror="this.style.display='none'">{{end}}
+        {{if or .Away.ShowScore .Home.ShowScore}}
+        <span class="ml-2 text-xl font-black tabular-nums {{if .Away.IsWinner}}text-zinc-100{{else}}text-zinc-500{{end}}">{{.Away.Score}}</span>
+        <span class="text-zinc-600">–</span>
+        <span class="text-xl font-black tabular-nums {{if .Home.IsWinner}}text-zinc-100{{else}}text-zinc-500{{end}}">{{.Home.Score}}</span>
+        {{end}}
+      </div>
+      {{if .VenueName}}<p class="text-xs text-zinc-600">{{.VenueName}}</p>{{end}}
+    </div>
+    <div class="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+      <a href="{{.WatchURL}}" {{if .WatchNewTab}}target="_blank" rel="noreferrer"{{end}}
+         class="btn btn-primary justify-center whitespace-nowrap">{{.WatchLabel}}</a>
+    </div>
+  </div>
+</div>
+{{end}}
+{{end}}
+
+{{if .Error}}
+<div class="rounded-xl border border-red/20 bg-red/5 px-4 py-3 text-sm text-red">
+  {{.Error}}
+</div>
+{{end}}
+
+{{if .FeaturedGame}}
+{{with .FeaturedGame}}
+<article class="group mb-4 rounded-xl border border-red/30 bg-gradient-to-br from-red/10 via-surface to-surface ring-1 ring-inset ring-red/20 transition-colors sm:mb-3">
+  <div class="flex flex-col gap-4 px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5">
+
+    <div class="flex flex-col gap-3 min-w-0">
+      <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        <span class="text-red text-[10px] leading-none">★</span>
+        <span class="eyebrow text-red/70">Your team</span>
+        <span class="mx-1 text-zinc-700">·</span>
+        {{if eq (gameStatusLabel .Status) "LIVE"}}
+        <span class="badge-live inline-flex items-center gap-1.5 text-[11px]">
+          <span class="relative flex h-1.5 w-1.5">
+            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-live opacity-75"></span>
+            <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-live"></span>
+          </span>
+          Live
+        </span>
+        {{else}}
+        <span class="badge-{{statusClass (gameStatusLabel .Status)}} text-[11px]">{{gameStatusLabel .Status}}</span>
+        {{end}}
+      </div>
+
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+        {{with teamLogoURL .Away.TeamID}}
+        <img src="{{.}}" alt="" class="h-10 w-10 shrink-0 object-contain" loading="lazy" onerror="this.style.display='none'">
+        {{end}}
+        <span class="text-2xl font-black tracking-tight {{if .Away.IsFavorite}}text-zinc-100{{else}}text-zinc-400{{end}}">{{.Away.Abbr}}</span>
+        <span class="text-zinc-600 font-light">@</span>
+        <span class="text-2xl font-black tracking-tight {{if .Home.IsFavorite}}text-zinc-100{{else}}text-zinc-400{{end}}">{{.Home.Abbr}}</span>
+        {{with teamLogoURL .Home.TeamID}}
+        <img src="{{.}}" alt="" class="h-10 w-10 shrink-0 object-contain" loading="lazy" onerror="this.style.display='none'">
+        {{end}}
+        {{if or .Away.ShowScore .Home.ShowScore}}
+        <span class="ml-2 text-xl font-black tabular-nums {{if .Away.IsWinner}}text-zinc-100{{else}}text-zinc-500{{end}}">{{.Away.Score}}</span>
+        <span class="text-zinc-600">–</span>
+        <span class="text-xl font-black tabular-nums {{if .Home.IsWinner}}text-zinc-100{{else}}text-zinc-500{{end}}">{{.Home.Score}}</span>
+        {{end}}
+      </div>
+
+      {{if .VenueName}}<p class="text-xs text-zinc-600">{{.VenueName}} · <time datetime="{{.ScheduledStartISO}}" title="{{.FormattedGameTime}} {{.TimezoneLabel}} ({{if eq .TimeFormat "24h"}}24-hour{{else}}12-hour{{end}} time)">{{.FormattedGameTime}}</time></p>{{end}}
+    </div>
+
+    <div class="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+      <a href="{{.WatchURL}}" {{if .WatchNewTab}}target="_blank" rel="noreferrer"{{end}} class="btn btn-primary justify-center whitespace-nowrap">{{.WatchLabel}}</a>
+    </div>
+  </div>
+</article>
+{{end}}
+{{end}}
+
+{{if and (not .Games) (not .FeaturedGame)}}
+<div class="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-800 bg-surface py-24 text-center">
+  <svg class="mb-4 h-12 w-12 text-zinc-700" fill="none" viewBox="0 0 24 24" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M8 12a4 4 0 1 1 8 0"/></svg>
+  <p class="text-sm font-medium text-zinc-400">No games scheduled</p>
+  <p class="mt-1 text-xs text-zinc-600">Check back later or navigate to a different date.</p>
+</div>
+{{else if .Games}}
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-3 xl:grid-cols-3">
+  {{range .Games}}
+  {{template "game-card" .}}
+  {{end}}
+</div>
+{{end}}
+{{end}}

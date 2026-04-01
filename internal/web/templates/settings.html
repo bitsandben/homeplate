@@ -1,0 +1,347 @@
+{{define "settings"}}
+{{template "page-start" (dict "Title" "Settings · Homeplate" "Page" .)}}
+{{with .Data}}
+<div class="space-y-6">
+
+  <div>
+    <p class="eyebrow">Configuration</p>
+    <h1 class="mt-1 text-2xl font-bold tracking-tight text-zinc-100">Settings</h1>
+  </div>
+
+  {{if .Message}}
+  <div class="flex items-center gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/8 px-4 py-3 text-sm text-emerald-300">
+    <svg class="h-4 w-4 shrink-0 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+    {{.Message}}
+  </div>
+  {{end}}
+  {{if .Error}}
+  <div class="flex items-center gap-3 rounded-xl border border-red/20 bg-red/8 px-4 py-3 text-sm text-red-300">
+    <svg class="h-4 w-4 shrink-0 text-red" fill="none" viewBox="0 0 24 24" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    {{.Error}}
+  </div>
+  {{end}}
+
+  {{$tab := .Tab}}
+  <div class="-mx-1 overflow-x-auto border-b border-white/5 pb-px">
+    <div class="flex min-w-max gap-1 px-1">
+      {{range $t := (slice (dict "key" "general" "label" "General") (dict "key" "playback" "label" "Playback") (dict "key" "vpn" "label" "VPN (Beta)") (dict "key" "cache" "label" "Cache") (dict "key" "advanced" "label" "Advanced"))}}
+      <a href="/settings?tab={{$t.key}}" class="relative whitespace-nowrap px-4 py-2.5 text-sm font-medium transition-colors
+        {{if eq $t.key $tab}}text-zinc-100 after:absolute after:inset-x-0 after:-bottom-px after:h-px after:bg-red{{else}}text-zinc-500 hover:text-zinc-300{{end}}">
+        {{$t.label}}
+      </a>
+      {{end}}
+    </div>
+  </div>
+
+  {{if eq .Tab "general"}}
+  {{$cfg := .Config}}
+  {{$teams := .Teams}}
+  <div class="max-w-2xl space-y-5">
+
+    <div class="card divide-y divide-white/5">
+      <div class="px-5 py-4">
+        <h2 class="text-sm font-semibold text-zinc-100">MLB.TV account</h2>
+      </div>
+      {{if .IsLoggedIn}}
+      <div class="px-5 py-4 flex items-start gap-3">
+        <div class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/15">
+          <svg class="h-3 w-3 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-semibold text-emerald-300">Logged in{{with .Credentials}} as {{.Username}}{{end}}</p>
+          {{if .Entitlements}}
+          <div class="mt-2 flex flex-wrap gap-1.5">
+            {{range .Entitlements}}
+            <span class="rounded-md bg-zinc-800 px-2 py-0.5 text-[11px] font-semibold text-zinc-300 uppercase tracking-wide">{{.}}</span>
+            {{end}}
+          </div>
+          {{else}}
+          <p class="mt-1 text-xs text-zinc-500">No subscription packages found — streams may not work.</p>
+          {{end}}
+        </div>
+      </div>
+      {{else}}
+      <div class="px-5 py-4 flex items-center gap-3">
+        <div class="h-2 w-2 rounded-full bg-zinc-600"></div>
+        <p class="text-sm text-zinc-500">Not logged in — save credentials below to authenticate.</p>
+      </div>
+      {{end}}
+      <form method="POST" action="/upload" class="px-5 py-4 space-y-4">
+        <div>
+          <label for="username" class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500">MLB.TV email</label>
+          <input id="username" name="username" type="email" class="input"
+                 autocomplete="username" placeholder="you@example.com"
+                 value="{{with .Credentials}}{{.Username}}{{end}}">
+        </div>
+        <div>
+          <label for="password" class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500">Password</label>
+          <input id="password" name="password" type="password" class="input"
+                 autocomplete="current-password" placeholder="Required to save new credentials">
+        </div>
+        <button type="submit" class="btn btn-primary">Save &amp; log in</button>
+      </form>
+    </div>
+
+    <form method="POST" action="/settings/general" class="space-y-5">
+      <div class="grid gap-5 lg:grid-cols-2">
+        <div class="card p-5 space-y-4">
+          <h2 class="text-sm font-semibold text-zinc-100">Playback defaults</h2>
+          <div>
+            <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500">Default feed</label>
+            <select name="default_broadcast" class="input text-sm">
+              <option value="home"      {{if eq $cfg.DefaultBroadcast "home"}}selected{{end}}>Home</option>
+              <option value="away"      {{if eq $cfg.DefaultBroadcast "away"}}selected{{end}}>Away</option>
+              <option value="national"  {{if eq $cfg.DefaultBroadcast "national"}}selected{{end}}>National</option>
+              <option value="composite" {{if eq $cfg.DefaultBroadcast "composite"}}selected{{end}}>Composite</option>
+            </select>
+          </div>
+          <div>
+            <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500">Default quality</label>
+            <select name="default_quality" class="input text-sm">
+              <option value="auto"   {{if or (eq $cfg.DefaultQuality "auto") (eq $cfg.DefaultQuality "adaptive")}}selected{{end}}>Auto</option>
+              <option value="best"   {{if eq $cfg.DefaultQuality "best"}}selected{{end}}>Best available</option>
+              <option value="1080p60" {{if eq $cfg.DefaultQuality "1080p60"}}selected{{end}}>1080p 60 fps</option>
+              <option value="720p60" {{if eq $cfg.DefaultQuality "720p60"}}selected{{end}}>720p 60 fps</option>
+              <option value="540p"   {{if eq $cfg.DefaultQuality "540p"}}selected{{end}}>540p</option>
+              <option value="360p"   {{if eq $cfg.DefaultQuality "360p"}}selected{{end}}>360p</option>
+              <option value="worst"  {{if eq $cfg.DefaultQuality "worst"}}selected{{end}}>Lowest</option>
+            </select>
+          </div>
+          <div>
+            <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500">Default audio track</label>
+            <select name="default_audio_track" class="input text-sm">
+              <option value="English" {{if eq $cfg.DefaultAudioTrack "English"}}selected{{end}}>English</option>
+              <option value="Home"    {{if eq $cfg.DefaultAudioTrack "Home"}}selected{{end}}>Home</option>
+              <option value="Away"    {{if eq $cfg.DefaultAudioTrack "Away"}}selected{{end}}>Away</option>
+              <option value="Spanish" {{if eq $cfg.DefaultAudioTrack "Spanish"}}selected{{end}}>Spanish</option>
+              <option value="Park"    {{if eq $cfg.DefaultAudioTrack "Park"}}selected{{end}}>Park</option>
+              <option value="none"    {{if eq $cfg.DefaultAudioTrack "none"}}selected{{end}}>None (muted)</option>
+            </select>
+          </div>
+          <div>
+            <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500">Chromecast launch</label>
+            <select name="chromecast_launch_mode" class="input text-sm">
+              <option value="native" {{if eq $cfg.ChromecastLaunchMode "native"}}selected{{end}}>Native Cast dialog</option>
+              <option value="link" {{if eq $cfg.ChromecastLaunchMode "link"}}selected{{end}}>chromecast.link launcher</option>
+            </select>
+          </div>
+          <div>
+            <label for="timezone" class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500">Timezone</label>
+            <input id="timezone" name="timezone" type="text" class="input text-sm" value="{{$cfg.Timezone}}" placeholder="America/New_York" autocomplete="off">
+            <p class="mt-1.5 text-xs text-zinc-500">IANA timezone. Leave blank to use browser timezone.<span id="timezone-browser-hint"></span></p>
+          </div>
+          <div>
+            <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500">Time format</label>
+            <select name="time_format" class="input text-sm">
+              <option value="12h" {{if eq $cfg.TimeFormat "12h"}}selected{{end}}>12-hour</option>
+              <option value="24h" {{if eq $cfg.TimeFormat "24h"}}selected{{end}}>24-hour</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card p-5 space-y-4">
+          <div class="flex items-center gap-3">
+            {{if $cfg.FavoriteTeamID}}
+            <img src="https://www.mlbstatic.com/team-logos/{{$cfg.FavoriteTeamID}}.svg" alt="" class="h-8 w-8 object-contain" onerror="this.style.display='none'">
+            {{end}}
+            <h2 class="text-sm font-semibold text-zinc-100">Favorite team</h2>
+          </div>
+          <p class="text-xs text-zinc-500">Highlighted on game cards and used for Best Match.</p>
+          <select name="favorite_team_id" class="input text-sm">
+            <option value="0" {{if eq $cfg.FavoriteTeamID 0}}selected{{end}}>— None —</option>
+            {{range $teams}}
+            <option value="{{.ID}}" {{if eq $cfg.FavoriteTeamID .ID}}selected{{end}}>{{.Name}} ({{.Abbr}})</option>
+            {{end}}
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Save general settings</button>
+    </form>
+  </div>
+  {{if eq $cfg.Timezone ""}}
+  <script>
+    (function () {
+      var input = document.getElementById('timezone');
+      if (!input || input.value.trim() !== '' || !window.Intl || !Intl.DateTimeFormat) return;
+      try {
+        var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (tz) {
+          input.placeholder = tz;
+          var hint = document.getElementById('timezone-browser-hint');
+          if (hint) hint.textContent = ' Detected: ' + tz + '.';
+        }
+      } catch (e) {}
+    })();
+  </script>
+  {{end}}
+  {{end}}
+
+  {{if eq .Tab "vpn"}}
+  <div class="grid gap-5 lg:grid-cols-2">
+    <form method="POST" action="/vpn/upload" enctype="multipart/form-data" class="card p-5 space-y-4">
+      <div>
+        <p class="eyebrow">OpenVPN config</p>
+        <h2 class="mt-1 text-base font-semibold text-zinc-100">Upload .ovpn file</h2>
+        <p class="mt-2 text-xs text-zinc-500">Stored in your data directory and used by the Start button.</p>
+      </div>
+      <input type="file" name="config" accept=".ovpn" class="input text-xs">
+      <button type="submit" class="btn btn-primary btn-sm">Upload</button>
+    </form>
+
+    <div id="vpn-status-widget" hx-get="/partials/vpn-status" hx-trigger="load, every 3s" hx-swap="outerHTML">
+      {{template "vpn-status" .VPN}}
+    </div>
+  </div>
+  {{end}}
+
+  {{if eq .Tab "playback"}}
+  <form method="POST" action="/settings/playback" class="max-w-2xl space-y-5" hx-boost="false">
+    {{$cfg := .Config}}
+
+    <div class="card divide-y divide-white/5">
+      <div class="px-5 py-4">
+        <h2 class="text-sm font-semibold text-zinc-100">Skip behavior</h2>
+      </div>
+      <div class="px-5 py-3.5 space-y-2">
+        <label for="skip_mode" class="block text-sm text-zinc-300">Skip mode</label>
+        <select id="skip_mode" name="skip_mode" class="input text-sm">
+          <option value="off" {{if eq $cfg.SkipMode "off"}}selected{{end}}>Off [Skip nothing]</option>
+          <option value="commercials" {{if eq $cfg.SkipMode "commercials"}}selected{{end}}>Commercials [Skip inning breaks + pre/post]</option>
+          <option value="breaks" {{if eq $cfg.SkipMode "breaks"}}selected{{end}}>Breaks [Commercials + substitutions + mound visits + pre/post]</option>
+          <option value="idle time" {{if eq $cfg.SkipMode "idle time"}}selected{{end}}>Idle time [Breaks + challenges + step-offs + pre/post]</option>
+          <option value="pitches" {{if eq $cfg.SkipMode "pitches"}}selected{{end}}>Pitches [All dead-ball time + pre/post]</option>
+        </select>
+        <p class="text-xs text-zinc-500">Skip mode controls all automatic skip behavior.</p>
+      </div>
+    </div>
+
+    <div class="card divide-y divide-white/5">
+        <div class="px-5 py-4"><h2 class="text-sm font-semibold text-zinc-100">Interface</h2></div>
+        <label class="flex cursor-pointer items-start justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-surface-2 sm:items-center">
+          <span class="text-sm text-zinc-300">Spoiler protection</span>
+          <input type="checkbox" name="spoiler_mode" class="mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-600 bg-surface-3 text-red sm:mt-0" {{if $cfg.SpoilerMode}}checked{{end}}>
+        </label>
+        <label class="flex cursor-pointer items-start justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-surface-2 sm:items-center">
+          <div>
+            <span class="text-sm text-zinc-300">Hide game duration</span>
+            <p class="text-xs text-zinc-500">Pads archived games so the progress bar doesn't reveal when the game ends</p>
+          </div>
+          <input type="checkbox" name="pad_duration" class="mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-600 bg-surface-3 text-red sm:mt-0" {{if $cfg.PadDuration}}checked{{end}}>
+        </label>
+        <label class="flex cursor-pointer items-start justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-surface-2 sm:items-center">
+          <div>
+            <span class="text-sm text-zinc-300">Force VOD mode</span>
+            <p class="text-xs text-zinc-500">Enables full seek on live games by treating streams like recordings.</p>
+          </div>
+          <input type="checkbox" name="force_vod" class="mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-600 bg-surface-3 text-red sm:mt-0" {{if $cfg.ForceVOD}}checked{{end}}>
+        </label>
+        <label class="flex cursor-pointer items-start justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-surface-2 sm:items-center">
+          <span class="text-sm text-zinc-300">Autoplay next game</span>
+          <input type="checkbox" name="autoplay_next" class="mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-600 bg-surface-3 text-red sm:mt-0" {{if $cfg.AutoplayNext}}checked{{end}}>
+        </label>
+        <label class="flex cursor-pointer items-start justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-surface-2 sm:items-center">
+          <div>
+            <span class="text-sm text-zinc-300">Subtitles enabled by default</span>
+            <p class="text-xs text-zinc-500">Turns captions on automatically when playback starts.</p>
+          </div>
+          <input type="checkbox" name="subtitles_enabled_by_default" class="mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-600 bg-surface-3 text-red sm:mt-0" {{if $cfg.SubtitlesEnabledByDefault}}checked{{end}}>
+        </label>
+        <label class="flex cursor-pointer items-start justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-surface-2 sm:items-center">
+          <div>
+            <span class="text-sm text-zinc-300">Hide blacked-out games</span>
+            <p class="text-xs text-zinc-500">Remove blacked-out games from the schedule entirely</p>
+          </div>
+          <input type="checkbox" name="hide_blacked_out" class="mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-600 bg-surface-3 text-red sm:mt-0" {{if $cfg.HideBlackedOut}}checked{{end}}>
+        </label>
+        <div class="flex cursor-pointer items-center justify-between px-5 py-3.5 hover:bg-surface-2 transition-colors">
+          <div>
+            <span class="text-sm text-zinc-300">Watch history save interval</span>
+            <p class="text-xs text-zinc-500">How often your playback position is saved for resume.</p>
+          </div>
+          <select name="watch_save_interval_sec" class="input w-auto min-w-[6rem] py-1.5 text-sm ml-4">
+            <option value="15"  {{if eq $cfg.WatchSaveIntervalSec 15}}selected{{end}}>15 s</option>
+            <option value="30"  {{if eq $cfg.WatchSaveIntervalSec 30}}selected{{end}}>30 s</option>
+            <option value="60"  {{if eq $cfg.WatchSaveIntervalSec 60}}selected{{end}}>60 s</option>
+          </select>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save playback settings</button>
+  </form>
+  {{end}}
+
+  {{if eq .Tab "cache"}}
+  <div id="cache-status">
+    {{template "cache-status" .Cache}}
+  </div>
+  {{end}}
+
+  {{if eq .Tab "advanced"}}
+  <form method="POST" action="/settings/advanced" class="max-w-2xl">
+    <div class="grid gap-5 lg:grid-cols-2">
+      <div class="card p-5 space-y-4">
+        <h2 class="text-sm font-semibold text-zinc-100">Runtime</h2>
+        <div>
+          <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500">HTTP port</label>
+          <input type="number" name="port" class="input text-sm" value="{{.Config.Port}}">
+        </div>
+        <div>
+          <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500">ffmpeg path</label>
+          <input type="text" name="ffmpeg_path" class="input text-sm font-mono" value="{{.Config.FFmpegPath}}">
+        </div>
+        <div>
+          <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500">Encoder</label>
+          <select name="ffmpeg_encoder" class="input text-sm">
+            <option value="libx264"           {{if eq .Config.FFmpegEncoder "libx264"}}selected{{end}}>libx264 (software)</option>
+            <option value="h264_videotoolbox" {{if eq .Config.FFmpegEncoder "h264_videotoolbox"}}selected{{end}}>VideoToolbox (Apple)</option>
+            <option value="h264_nvenc"        {{if eq .Config.FFmpegEncoder "h264_nvenc"}}selected{{end}}>NVENC (NVIDIA)</option>
+            <option value="h264_v4l2m2m"      {{if eq .Config.FFmpegEncoder "h264_v4l2m2m"}}selected{{end}}>v4l2m2m (RPi)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card p-5 space-y-4">
+        <h2 class="text-sm font-semibold text-zinc-100">Behavior</h2>
+        <div>
+          <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500">Protection key</label>
+          <input type="text" name="protect_key" class="input text-sm" value="{{.Config.ProtectKey}}" placeholder="Optional shared secret">
+        </div>
+        <div>
+          <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500">Link target</label>
+          <select name="link_type" class="input text-sm">
+            <option value="stream" {{if eq .Config.LinkType "stream"}}selected{{end}}>Stream URL</option>
+            <option value="embed"  {{if eq .Config.LinkType "embed"}}selected{{end}}>Embedded player</option>
+            <option value="chromecast" {{if eq .Config.LinkType "chromecast"}}selected{{end}}>Chromecast</option>
+          </select>
+        </div>
+        <label class="flex cursor-pointer items-start justify-between gap-4 sm:items-center">
+          <span class="text-sm text-zinc-300">Scan mode</span>
+          <input type="checkbox" name="scan_mode" class="mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-600 bg-surface-3 text-red sm:mt-0" {{if .Config.ScanMode}}checked{{end}}>
+        </label>
+        <label class="flex cursor-pointer items-start justify-between gap-4 sm:items-center">
+          <span class="text-sm text-zinc-300">Debug logging</span>
+          <input type="checkbox" name="debug" class="mt-0.5 h-4 w-4 shrink-0 rounded border-zinc-600 bg-surface-3 text-red sm:mt-0" {{if .Config.Debug}}checked{{end}}>
+        </label>
+      </div>
+    </div>
+
+    <div class="card p-5 space-y-4 mt-5">
+      <h2 class="text-sm font-semibold text-zinc-100">Gamechanger</h2>
+      <div class="form-group">
+        <label class="label" for="gamechanger_delay">Gamechanger delay (seconds)</label>
+        <input type="number" id="gamechanger_delay" name="gamechanger_delay" min="0" step="10"
+               value="{{.Config.GamechangerDelay}}" class="input w-32" placeholder="0">
+        <p class="hint">Delay Gamechanger playback in 10-second increments. 0 = no delay.</p>
+      </div>
+    </div>
+
+    <div class="mt-5">
+      <button type="submit" class="btn btn-primary">Save advanced settings</button>
+    </div>
+  </form>
+  {{end}}
+
+</div>
+{{end}}
+{{template "page-end" .}}
+{{end}}

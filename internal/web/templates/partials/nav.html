@@ -1,0 +1,32 @@
+{{define "nav"}}
+<header class="sticky top-0 z-50 border-b border-white/5 bg-bg/95 backdrop-blur-md">
+  <div class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-3 sm:px-6 lg:px-8">
+
+    <div class="flex items-center gap-2">
+      <a href="/" class="shrink-0 flex items-center gap-2 text-sm font-bold tracking-widest text-zinc-100 uppercase">
+        <svg class="h-5 w-5 text-red" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 3h14v10l-7 7-7-7V3z"/>
+        </svg>
+        Homeplate
+      </a>
+
+      <div class="w-px self-stretch bg-white/10 mx-1"></div>
+
+      <div class="min-w-0 overflow-x-auto">
+        <nav class="flex w-max items-center gap-1 pr-1">
+          <a href="/" class="{{if eq .CurrentPath "/"}}tab-btn-active{{else}}tab-btn{{end}}">Games</a>
+          <a href="/big-inning" class="{{if eq .CurrentPath "/big-inning"}}tab-btn-active{{else}}tab-btn{{end}}" title="Big Inning channel">Big Inning</a>
+        </nav>
+      </div>
+
+      <div class="ml-auto flex shrink-0 items-center gap-2">
+        <a href="/settings" aria-label="Settings" title="Settings" class="btn btn-ghost btn-sm {{if eq .CurrentPath "/settings"}}text-zinc-100{{end}}">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+        </a>
+      </div>
+    </div>
+
+
+  </div>
+</header>
+{{end}}

@@ -1,0 +1,1096 @@
+{{define "player"}}
+{{template "page-start" (dict "Title" (printf "%s · Homeplate" .Data.Title) "Page" .)}}
+{{with .Data}}
+<link rel="stylesheet" href="/static/videojs/video-js.min.css">
+<style>
+  #mlb-player { width: 100%; background: #000; display: block; }
+  .video-js { width: 100% !important; max-width: 100%; background: #000; }
+  .video-js .vjs-tech { object-fit: contain; }
+</style>
+<div class="space-y-6">
+
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div class="min-w-0">
+      <a href="/" class="inline-flex items-center gap-1 text-sm text-zinc-500 transition-colors hover:text-zinc-300">← Back to games</a>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight text-zinc-100">{{.Title}}</h1>
+    </div>
+    <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+      <a id="chromecast-link"
+         href="{{.ChromecastURL}}"
+         target="_blank"
+         rel="noreferrer"
+         class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-zinc-300 transition-all duration-150 hover:border-white/20 hover:bg-white/[0.08] hover:text-white sm:h-9 sm:w-9"
+         title="Send to Chromecast"
+         aria-label="Send to Chromecast">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 18a3 3 0 0 1 3 3" />
+          <path d="M3 14a7 7 0 0 1 7 7" />
+          <path d="M3 10a11 11 0 0 1 11 11" />
+           <path d="M6 5h12a1 1 0 0 1 1 1v8" />
+         </svg>
+       </a>
+    </div>
+  </div>
+  {{if eq .LinkType "chromecast"}}
+  <div class="rounded-xl border border-white/10 bg-surface px-5 py-5">
+    <a href="{{.ChromecastURL}}" target="_blank" rel="noreferrer" class="btn btn-primary gap-2">
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 18a3 3 0 0 1 3 3" /><path d="M3 14a7 7 0 0 1 7 7" /><path d="M3 10a11 11 0 0 1 11 11" /><path d="M6 5h12a1 1 0 0 1 1 1v8" />
+      </svg>
+      Cast to TV
+    </a>
+    <p class="mt-2 text-xs text-zinc-600">Opens via chromecast.link in a new tab</p>
+  </div>
+  {{else}}
+  {{if .NeedsLogin}}
+  <div class="flex items-start gap-3 rounded-xl border border-amber-500/20 bg-amber-500/8 px-4 py-3 text-sm text-amber-300">
+    <svg class="mt-0.5 h-4 w-4 shrink-0 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+    <div>
+      <span class="font-semibold text-amber-200">No login loaded</span> — stream will fail until you save credentials on the
+      <a href="/settings?tab=general" class="underline underline-offset-2 hover:text-amber-100">Settings page</a>.
+    </div>
+  </div>
+  {{end}}
+  <div class="rounded-xl shadow-2xl shadow-black/60">
+    {{if .FeedOptions}}
+    <div id="player-feed-bar" class="w-full flex flex-wrap items-center gap-2.5 px-4 pt-3 pb-4 sm:px-5">
+      {{range .FeedOptions}}
+      <button type="button"
+              class="feed-btn inline-flex items-center rounded-full border px-4 py-2.5 text-sm font-medium leading-none transition-all duration-150 {{if .Selected}}border-red/40 bg-red/15 text-white{{else}}border-white/10 bg-transparent text-zinc-400 hover:border-white/20 hover:bg-white/5 hover:text-zinc-100{{end}}"
+              data-feed="{{.Value}}"
+              data-channel="{{.Channel}}">
+        <span>{{.Label}}</span>{{if .Channel}}<span class="ml-1 text-xs opacity-70">{{.Channel}}</span>{{end}}
+      </button>
+      {{end}}
+    </div>
+    {{end}}
+
+    <div class="overflow-hidden rounded-t-xl">
+      <div id="preview-status" class="{{if not .ShowTransitionNotice}}hidden {{end}}border-b border-white/10 bg-white/[0.03] px-4 py-2.5 sm:px-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <p class="text-zinc-300">Preview stream active. Homeplate will switch into the live feed automatically when MLB publishes it.</p>
+          <span class="inline-flex items-center rounded-full border border-amber-400/20 bg-amber-400/10 px-2.5 py-1 font-medium text-amber-100">Transition stream</span>
+        </div>
+      </div>
+
+      <video id="mlb-player" class="video-js vjs-big-play-centered" controls playsinline preload="auto"></video>
+    </div>
+
+    <div id="stream-error" class="hidden items-start gap-3 border-t border-red/20 bg-red/8 px-4 py-3 text-sm text-red-300">
+      <svg class="mt-0.5 h-4 w-4 shrink-0 text-red" fill="none" viewBox="0 0 24 24" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <div>
+        <span class="font-semibold text-red-200">Stream unavailable</span> —
+        <span id="stream-error-detail">could not load media.</span>
+        Check that you're logged in and this game is currently streamable.
+        <a href="/settings?tab=general" class="underline underline-offset-2 hover:text-red-100">Check credentials →</a>
+      </div>
+    </div>
+
+    <div id="auto-advance-status" class="hidden items-start gap-3 border-t border-sky-400/20 bg-sky-400/8 px-4 py-3 text-sm text-sky-100">
+      <svg class="mt-0.5 h-4 w-4 shrink-0 text-sky-200" fill="none" viewBox="0 0 24 24" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01"/></svg>
+      <div id="auto-advance-status-text">No more games today</div>
+    </div>
+
+    <div id="resume-banner" class="hidden items-center justify-between gap-3 border-t border-white/10 bg-white/[0.03] px-4 py-2.5 sm:px-5">
+      <p class="text-xs text-zinc-400">Resume from <strong id="resume-time" class="font-semibold text-zinc-200"></strong>?</p>
+      <div class="flex shrink-0 items-center gap-2">
+        <button type="button" id="resume-dismiss" class="btn btn-ghost btn-sm px-2 text-zinc-500" aria-label="Dismiss resume suggestion">✕</button>
+        <button type="button" id="resume-no" class="btn btn-ghost btn-sm text-zinc-500">Start over</button>
+        <button type="button" id="resume-yes" class="btn btn-primary btn-sm">Resume →</button>
+      </div>
+    </div>
+
+
+
+    <div id="player-controls" class="relative flex flex-wrap items-center gap-2 rounded-b-xl border-t border-white/10 bg-zinc-950 px-4 py-2.5">
+      <div id="timeshift-controls" class="flex flex-wrap items-center gap-2">
+        <button type="button" data-timeshift-control="true" class="btn btn-ghost h-11 font-mono sm:h-auto sm:px-3 sm:py-1.5 sm:text-xs" onclick="skipBy(-10)">−10s</button>
+        <button type="button" data-timeshift-control="true" class="btn btn-ghost h-11 font-mono sm:h-auto sm:px-3 sm:py-1.5 sm:text-xs" onclick="skipBy(30)">+30s</button>
+        <button type="button" data-timeshift-control="true" class="btn btn-ghost h-11 font-mono sm:h-auto sm:px-3 sm:py-1.5 sm:text-xs" onclick="skipBy(90)">+90s</button>
+        <div class="mx-1 hidden h-4 w-px bg-white/10 sm:block"></div>
+        <button type="button" data-timeshift-control="true" class="btn btn-ghost h-11 sm:h-auto sm:px-3 sm:py-1.5 sm:text-xs" onclick="jumpNextSkip()">⏭ Skip marker</button>
+      </div>
+      <p id="timeshift-live-info" class="hidden w-full text-xs text-zinc-500 sm:w-auto">Timeshift controls unlock after you rewind the live stream.</p>
+      <div class="ml-auto flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2">
+          <label class="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Quality</label>
+          <select class="input py-2 text-sm sm:py-1.5" onchange="switchStream('quality', this.value)">
+            {{$cq := .CurrentQuality}}
+            <option value="auto"    {{if eq $cq "auto"}}selected{{end}}>Auto</option>
+            <option value="best"    {{if eq $cq "best"}}selected{{end}}>Best available</option>
+            <option value="1080p60" {{if eq $cq "1080p60"}}selected{{end}}>1080p60</option>
+            <option value="720p60"  {{if eq $cq "720p60"}}selected{{end}}>720p60</option>
+            <option value="720p"    {{if eq $cq "720p"}}selected{{end}}>720p</option>
+            <option value="540p"    {{if eq $cq "540p"}}selected{{end}}>540p</option>
+            <option value="360p"    {{if eq $cq "360p"}}selected{{end}}>360p</option>
+            <option value="worst"   {{if eq $cq "worst"}}selected{{end}}>Worst</option>
+          </select>
+        </div>
+        {{if .AudioTracks}}
+        <div class="flex items-center gap-2">
+          <label class="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Audio</label>
+          {{$ca := .CurrentAudio}}
+          <select class="input min-w-[9rem] py-2 text-sm sm:py-1.5" onchange="switchStream('audio_track', this.value)">
+            {{range .AudioTracks}}
+            <option value="{{.Name}}" {{if eq $ca .Name}}selected{{end}}>{{if eq .Name "none"}}None (muted){{else}}{{.Name}}{{end}}</option>
+            {{end}}
+          </select>
+        </div>
+        {{end}}
+        <details id="advanced-details" class="relative">
+          <summary class="cursor-pointer select-none rounded-lg px-2 py-1 text-xs text-zinc-500 hover:bg-white/5 hover:text-zinc-300">Advanced</summary>
+          <div class="absolute bottom-full right-0 z-50 mb-2 w-64 rounded-xl border border-white/10 bg-zinc-900 p-3 shadow-2xl">
+            <div class="mb-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Jump to inning</div>
+            <div class="flex items-center gap-2">
+              <select id="seek-inning" data-timeshift-control="true" class="input w-20 py-2 text-sm sm:py-1.5">
+                {{range $i := seq 1 12}}<option value="{{$i}}">{{$i}}</option>{{end}}
+              </select>
+              <select id="seek-half" data-timeshift-control="true" class="input w-24 py-2 text-sm sm:py-1.5">
+                <option value="top">Top</option>
+                <option value="bottom">Bottom</option>
+              </select>
+              <button type="button" data-timeshift-control="true" onclick="seekToInning()" class="btn btn-ghost h-11 border border-white/10 px-3 text-xs sm:h-auto sm:py-1.5">Jump</button>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div id="cast-controls" class="hidden flex flex-wrap items-center gap-2 border-t border-white/10 bg-zinc-950 px-4 py-2.5">
+      <p id="cast-status" class="mr-2 text-xs text-zinc-400">Casting</p>
+      <p id="cast-elapsed" class="mr-2 text-xs text-zinc-500">--:--</p>
+      <button type="button" id="cast-play-pause" class="btn btn-ghost h-10 text-xs sm:h-auto sm:px-3 sm:py-1.5" onclick="castPlayPause()">Pause Cast</button>
+      <button type="button" class="btn btn-ghost h-10 text-xs sm:h-auto sm:px-3 sm:py-1.5" onclick="castSeekBy(-10)">-10s Cast</button>
+      <button type="button" class="btn btn-ghost h-10 text-xs sm:h-auto sm:px-3 sm:py-1.5" onclick="castSeekBy(30)">+30s Cast</button>
+      <button type="button" class="btn btn-ghost h-10 text-xs sm:h-auto sm:px-3 sm:py-1.5" onclick="castStop()">Stop Casting</button>
+    </div>
+  </div>
+  {{end}}
+
+  <details id="playback-settings-card" class="card overflow-hidden">
+    <summary class="flex cursor-pointer list-none items-center justify-between px-5 py-4">
+      <div>
+        <h2 class="text-sm font-semibold text-zinc-100">Playback settings</h2>
+        <p class="mt-0.5 text-xs text-zinc-500">Changes apply to all streams and are saved globally.</p>
+        <p id="playback-settings-live-info" class="mt-0.5 hidden text-xs text-zinc-500">Available after you rewind the live stream.</p>
+      </div>
+      <span id="settings-saved" class="text-xs text-emerald-400 opacity-0 transition-opacity duration-300">Saved</span>
+    </summary>
+    <div class="divide-y divide-white/5 border-t border-white/5">
+      <div class="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5">
+        <label for="skip-mode-setting" class="text-sm leading-5 text-zinc-300">Skip mode</label>
+        {{$sm := .SkipMode}}
+        <select id="skip-mode-setting" data-setting="skip_mode" data-timeshift-control="true" class="input quick-setting-select w-full max-w-[30rem] py-2 text-sm sm:py-1.5">
+          <option value="off" {{if eq $sm "off"}}selected{{end}}>Off [Skip nothing]</option>
+          <option value="commercials" {{if eq $sm "commercials"}}selected{{end}}>Commercials [Skip inning breaks + pre/post]</option>
+          <option value="breaks" {{if eq $sm "breaks"}}selected{{end}}>Breaks [Commercials + substitutions + mound visits + pre/post]</option>
+          <option value="idle time" {{if eq $sm "idle time"}}selected{{end}}>Idle time [Breaks + challenges + step-offs + pre/post]</option>
+          <option value="pitches" {{if eq $sm "pitches"}}selected{{end}}>Pitches [All dead-ball time + pre/post]</option>
+        </select>
+      </div>
+      <label class="flex cursor-pointer items-start justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-surface-2 sm:items-center sm:px-5">
+        <span class="text-sm leading-5 text-zinc-300">Hide game duration</span>
+        <input type="checkbox" data-setting="pad_duration" data-timeshift-control="true" class="h-4 w-4 rounded border-zinc-600 bg-surface-3 text-red quick-setting" {{if .PadDuration}}checked{{end}}>
+      </label>
+    </div>
+  </details>
+
+</div>
+
+<script src="/static/videojs/video.min.js"></script>
+<script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
+<script>
+(function () {
+  var player = null;
+  var video = null;
+  var skipMarkers = [];
+  var currentStreamURL = '{{.StreamURL}}';
+  var currentSearchParams = new URLSearchParams(window.location.search);
+  var feedButtons = Array.prototype.slice.call(document.querySelectorAll('.feed-btn'));
+  var currentFeedEl = document.getElementById('current-feed');
+  var currentChannelEl = document.getElementById('current-channel');
+  var currentChannelWrap = document.getElementById('current-channel-wrap');
+  var chromecastLink = document.getElementById('chromecast-link');
+  var castControlsWrap = document.getElementById('cast-controls');
+  var castStatusText = document.getElementById('cast-status');
+  var castElapsedText = document.getElementById('cast-elapsed');
+  var castPlayPauseButton = document.getElementById('cast-play-pause');
+  var skipModeSelect = document.getElementById('skip-mode-setting');
+  var lastSkipDecisionKey = '';
+  var isLiveGame = {{if .IsLive}}true{{else}}false{{end}};
+  var castContext = null;
+  var castFrameworkReady = false;
+  var castStatusInterval = null;
+  var chromecastLaunchMode = '{{.ChromecastLaunchMode}}';
+  var chromecastBaseURL = '{{.ChromecastBaseURL}}';
+  var streamBasePath = '{{if .UseTransitionStream}}/transition.m3u8{{else}}/master.m3u8{{end}}';
+  var chromecastTitle = '{{.Title}}';
+  var subtitlesDefaultOn = {{if .SubtitlesDefaultOn}}true{{else}}false{{end}};
+
+  fetchSkipMarkers();
+
+  function resolveVideoElement() {
+    var vjsEl = document.getElementById('mlb-player_html5_api');
+    video = vjsEl || document.getElementById('mlb-player');
+    return video;
+  }
+
+  function applySubtitlePref() {
+    var tracks = null;
+    if (player && typeof player.textTracks === 'function') {
+      tracks = player.textTracks();
+    } else {
+      var el = resolveVideoElement();
+      tracks = el ? el.textTracks : null;
+    }
+    if (!tracks) return;
+    for (var i = 0; i < tracks.length; i++) {
+      tracks[i].mode = subtitlesDefaultOn ? 'showing' : 'disabled';
+    }
+  }
+
+  function ensurePlayer() {
+    if (player) {
+      resolveVideoElement();
+      return true;
+    }
+
+    if (typeof videojs === 'undefined') {
+      showStreamError('video.js failed to load');
+      return false;
+    }
+
+    player = videojs('mlb-player', {
+      controls: true,
+      autoplay: false,
+      preload: 'auto',
+      fluid: true,
+      aspectRatio: '16:9',
+      liveui: true,
+      html5: {
+        vhs: {
+          overrideNative: true
+        }
+      }
+    });
+    resolveVideoElement();
+
+    player.on('playing', whStartSaving);
+    player.on('timeupdate', onTimeUpdate);
+    player.on('timeupdate', updateTimeshiftOnlyUI);
+    player.on('seeked', updateTimeshiftOnlyUI);
+    player.on('play', updateTimeshiftOnlyUI);
+    player.on('loadedmetadata', updateTimeshiftOnlyUI);
+    player.on('error', function () { showStreamError('could not load media'); });
+    player.on('loadedmetadata', applySubtitlePref);
+    var tracks = player.textTracks();
+    if (tracks && typeof tracks.addEventListener === 'function') {
+      tracks.addEventListener('addtrack', applySubtitlePref);
+    }
+
+    return true;
+  }
+
+  function requestAutoplay() {
+    if (!player) return;
+    player.muted(false);
+    player.pause();
+  }
+
+  function atLiveEdgeNow() {
+    if (!isLiveGame || !player) return false;
+
+    if (player.liveTracker && typeof player.liveTracker.atLiveEdge === 'function') {
+      return player.liveTracker.atLiveEdge();
+    }
+
+    if (typeof player.seekable !== 'function') return true;
+    var seekable = player.seekable();
+    if (!seekable || seekable.length === 0) return true;
+
+    var liveEdge = seekable.end(seekable.length - 1);
+    var current = player.currentTime() || 0;
+    return (liveEdge - current) <= 6;
+  }
+
+  function isTimeshiftLocked() {
+    if (!isLiveGame) return false;
+    if (!player) return true;
+    return atLiveEdgeNow();
+  }
+
+  function setTimeshiftControlsDisabled(disabled) {
+    document.querySelectorAll('[data-timeshift-control="true"]').forEach(function (el) {
+      if ('disabled' in el) {
+        el.disabled = disabled;
+      }
+      el.classList.toggle('opacity-50', disabled);
+      el.classList.toggle('cursor-not-allowed', disabled);
+    });
+
+    var advancedDetails = document.getElementById('advanced-details');
+    if (advancedDetails) {
+      advancedDetails.classList.toggle('opacity-60', disabled);
+      if (disabled) {
+        advancedDetails.removeAttribute('open');
+      }
+    }
+
+    var playbackSettingsCard = document.getElementById('playback-settings-card');
+    if (playbackSettingsCard) {
+      playbackSettingsCard.classList.toggle('opacity-60', disabled);
+      if (disabled) {
+        playbackSettingsCard.removeAttribute('open');
+      }
+    }
+
+    var controlsInfo = document.getElementById('timeshift-live-info');
+    if (controlsInfo) {
+      controlsInfo.classList.toggle('hidden', !disabled);
+    }
+
+    var settingsInfo = document.getElementById('playback-settings-live-info');
+    if (settingsInfo) {
+      settingsInfo.classList.toggle('hidden', !disabled);
+    }
+  }
+
+  function updateTimeshiftOnlyUI() {
+    setTimeshiftControlsDisabled(isTimeshiftLocked());
+  }
+
+  function loadIntoPlayer(sourceURL, resumeAtSec, autoplay) {
+    if (!ensurePlayer()) return;
+
+    hideStreamError();
+    updateTimeshiftOnlyUI();
+    player.src({ src: sourceURL, type: 'application/x-mpegURL' });
+    player.one('loadedmetadata', function () {
+      resolveVideoElement();
+      if (resumeAtSec > 2) {
+        player.currentTime(resumeAtSec);
+      }
+      applySubtitlePref();
+      if (autoplay) {
+        requestAutoplay();
+      }
+    });
+    if (autoplay && resumeAtSec <= 2) {
+      requestAutoplay();
+    }
+  }
+
+  function bootPlayer(streamURL, resumeAtSec) {
+    if (streamURL) currentStreamURL = streamURL;
+    if (whSaveInterval) { clearInterval(whSaveInterval); whSaveInterval = null; }
+    loadIntoPlayer(currentStreamURL, resumeAtSec > 2 ? resumeAtSec : 0, true);
+  }
+
+  function loadStreamSource(nextStreamURL, preserveTime) {
+    currentStreamURL = nextStreamURL;
+    hideStreamError();
+
+    var resumeAt = 0;
+    var wasPlaying = true;
+    if (player) {
+      resumeAt = preserveTime ? player.currentTime() : 0;
+      wasPlaying = !player.paused();
+    } else {
+      resolveVideoElement();
+      resumeAt = preserveTime && video ? video.currentTime : 0;
+      wasPlaying = video ? !video.paused : true;
+    }
+
+    loadIntoPlayer(nextStreamURL, resumeAt > 2 ? resumeAt : 0, wasPlaying);
+  }
+
+  function markerType(marker) {
+    return String((marker && marker.type) || '').toLowerCase();
+  }
+
+  function skipSettingsSnapshot() {
+    return {
+      skipMode: currentSkipMode()
+    };
+  }
+
+  function shouldAutoSkipMarker(marker, currentTime) {
+    var t = markerType(marker);
+    var skipMode = currentSkipMode();
+    var isAd = t === 'ad' || t === 'commercial' || t === 'commercials';
+    var modeIncludesCommercials = skipMode === 'commercials' || skipMode === 'breaks' || skipMode === 'idle time' || skipMode === 'pitches';
+    var modeIncludesBreaks = skipMode === 'breaks' || skipMode === 'idle time' || skipMode === 'pitches';
+    var modeIncludesPrePost = skipMode !== 'off';
+    var decision = {
+      shouldSkip: false,
+      reason: 'not-matching',
+      delaySec: 0,
+      elapsedSec: 0
+    };
+
+    if (isAd) {
+      if (!modeIncludesCommercials) {
+        decision.reason = 'mode-excludes-commercial';
+        return decision;
+      }
+
+      decision.delaySec = 5;
+      decision.elapsedSec = Math.max(0, currentTime - marker.start);
+      decision.shouldSkip = decision.elapsedSec >= decision.delaySec;
+      decision.reason = decision.shouldSkip ? 'commercial-delay-reached' : 'commercial-delay-pending';
+      return decision;
+    }
+
+    if (t === 'break') {
+      decision.shouldSkip = modeIncludesBreaks;
+      decision.reason = decision.shouldSkip ? 'mode-includes-breaks' : 'mode-excludes-breaks';
+      return decision;
+    }
+
+    if (t === 'preshow' || t === 'postshow') {
+      decision.shouldSkip = modeIncludesPrePost;
+      decision.reason = decision.shouldSkip ? 'mode-includes-prepost' : 'mode-excludes-prepost';
+      return decision;
+    }
+
+    return decision;
+  }
+
+  function onTimeUpdate() {
+    if (isTimeshiftLocked()) {
+      lastSkipDecisionKey = '';
+      return;
+    }
+    if (!skipMarkers.length) return;
+    var t = video.currentTime;
+    for (var i = 0; i < skipMarkers.length; i++) {
+      var m = skipMarkers[i];
+      if (t >= m.start && t < m.end - 0.5) {
+        var decision = shouldAutoSkipMarker(m, t);
+        var shouldSkip = decision.shouldSkip;
+        var key = [m.start, m.end, markerType(m), shouldSkip, decision.reason].join('|');
+        if (key !== lastSkipDecisionKey) {
+          console.info('[homeplate-skip] marker decision', {
+            at: t,
+            marker: m,
+            shouldSkip: shouldSkip,
+            decision: decision,
+            settings: skipSettingsSnapshot()
+          });
+          lastSkipDecisionKey = key;
+        }
+        if (shouldSkip) {
+          console.info('[homeplate-skip] skipping marker', {
+            from: t,
+            to: m.end,
+            marker: m
+          });
+          video.currentTime = m.end;
+          lastSkipDecisionKey = '';
+        }
+        return;
+      }
+    }
+    lastSkipDecisionKey = '';
+  }
+
+  function showStreamError(detail) {
+    var el = document.getElementById('stream-error');
+    if (!el) return;
+    var d = document.getElementById('stream-error-detail');
+    if (d) d.textContent = detail || 'could not load media.';
+    el.classList.remove('hidden'); el.classList.add('flex');
+  }
+  function hideStreamError() {
+    var el = document.getElementById('stream-error');
+    if (!el) return;
+    el.classList.add('hidden'); el.classList.remove('flex');
+  }
+
+  function setFeedButtonState(button, selected) {
+    button.classList.toggle('border-red/40',      selected);
+    button.classList.toggle('bg-red/15',          selected);
+    button.classList.toggle('text-white',         selected);
+    button.classList.toggle('border-white/10',   !selected);
+    button.classList.toggle('bg-transparent',    !selected);
+    button.classList.toggle('text-zinc-400',     !selected);
+    button.classList.toggle('hover:border-white/20', !selected);
+    button.classList.toggle('hover:text-zinc-100',   !selected);
+    button.classList.toggle('hover:bg-white/5',      !selected);
+    button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+  }
+
+  function updateFeedUI(button) {
+    feedButtons.forEach(function (b) { setFeedButtonState(b, b === button); });
+    if (currentFeedEl) currentFeedEl.textContent = button.dataset.feed || '';
+    var ch = button.dataset.channel || '';
+    if (currentChannelEl) currentChannelEl.textContent = ch;
+    if (currentChannelWrap) currentChannelWrap.classList.toggle('hidden', !ch);
+  }
+
+  function selectedFeedValue() {
+    for (var i = 0; i < feedButtons.length; i++) {
+      if (feedButtons[i].getAttribute('aria-pressed') === 'true') return feedButtons[i].dataset.feed;
+    }
+    return '{{.Feed}}';
+  }
+
+  function buildPlaybackURL(pathname, feed, preserveMediaID) {
+    var params = new URLSearchParams(currentSearchParams);
+    params.set('game_pk', '{{.GamePk}}');
+    params.set('feed', feed);
+    if (!preserveMediaID) params.delete('media_id');
+    return pathname + '?' + params.toString();
+  }
+
+  function currentCastContentURL() {
+    return chromecastBaseURL + buildPlaybackURL(streamBasePath, selectedFeedValue(), true);
+  }
+
+  function castCurrentTimeSeconds() {
+    if (player) {
+      var t = player.currentTime();
+      return t > 0 ? t : 0;
+    }
+    resolveVideoElement();
+    if (video && video.currentTime > 0) return video.currentTime;
+    return 0;
+  }
+
+  function castFallbackURL(feed, preserveMediaID) {
+    var contentURL = chromecastBaseURL + buildPlaybackURL(streamBasePath, feed, preserveMediaID);
+    return 'https://chromecast.link#title=' + encodeURIComponent(chromecastTitle || 'Homeplate') + '&content=' + encodeURIComponent(contentURL);
+  }
+
+  function castFrameworkAvailable() {
+    return castFrameworkReady
+      && castContext
+      && window.chrome
+      && chrome.cast
+      && chrome.cast.media
+      && cast.framework
+      && cast.framework.CastContext;
+  }
+
+  function currentCastSession() {
+    if (!castFrameworkAvailable()) return null;
+    return castContext.getCurrentSession();
+  }
+
+  function currentCastMediaSession() {
+    var session = currentCastSession();
+    if (!session || typeof session.getMediaSession !== 'function') return null;
+    return session.getMediaSession();
+  }
+
+  function formatCastClock(totalSeconds) {
+    var sec = Math.max(0, Math.floor(totalSeconds || 0));
+    var h = Math.floor(sec / 3600);
+    var m = Math.floor((sec % 3600) / 60);
+    var s = sec % 60;
+    if (h > 0) {
+      return h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }
+
+  function updateCastElapsed() {
+    if (!castElapsedText) return;
+    var media = currentCastMediaSession();
+    if (!media) {
+      castElapsedText.textContent = '--:--';
+      return;
+    }
+
+    var current = 0;
+    if (typeof media.getEstimatedTime === 'function') {
+      current = media.getEstimatedTime() || 0;
+    } else if (typeof media.currentTime === 'number') {
+      current = media.currentTime;
+    }
+
+    var duration = 0;
+    if (media.media && typeof media.media.duration === 'number') {
+      duration = media.media.duration;
+    }
+
+    if (duration > 0) {
+      castElapsedText.textContent = formatCastClock(current) + ' / ' + formatCastClock(duration);
+      return;
+    }
+    castElapsedText.textContent = formatCastClock(current);
+  }
+
+  function clearCastStatusInterval() {
+    if (!castStatusInterval) return;
+    clearInterval(castStatusInterval);
+    castStatusInterval = null;
+  }
+
+  function updateCastControls() {
+    if (!castControlsWrap) return;
+
+    var session = currentCastSession();
+    var show = chromecastLaunchMode !== 'link' && !!session;
+    castControlsWrap.classList.toggle('hidden', !show);
+    if (!show) {
+      clearCastStatusInterval();
+      if (castElapsedText) {
+        castElapsedText.textContent = '--:--';
+      }
+      return;
+    }
+
+    var deviceName = 'TV';
+    try {
+      var device = session.getCastDevice && session.getCastDevice();
+      if (device && device.friendlyName) {
+        deviceName = device.friendlyName;
+      }
+    } catch (err) {
+      console.warn('[homeplate-cast] failed to read cast device name', err);
+    }
+    if (castStatusText) {
+      castStatusText.textContent = 'Casting to ' + deviceName;
+    }
+
+    var media = currentCastMediaSession();
+    var playing = media && String(media.playerState || '').toUpperCase() === 'PLAYING';
+    if (castPlayPauseButton) {
+      castPlayPauseButton.textContent = playing ? 'Pause Cast' : 'Play Cast';
+    }
+
+    updateCastElapsed();
+    if (!castStatusInterval) {
+      castStatusInterval = setInterval(updateCastElapsed, 1000);
+    }
+  }
+
+  function withCastMediaSession(actionName, fn) {
+    var media = currentCastMediaSession();
+    if (!media) {
+      console.warn('[homeplate-cast] no active cast media session for ' + actionName);
+      updateCastControls();
+      return;
+    }
+    fn(media, function () {
+      updateCastControls();
+    }, function (err) {
+      console.warn('[homeplate-cast] ' + actionName + ' failed', err);
+      updateCastControls();
+    });
+  }
+
+  window.castPlayPause = function () {
+    withCastMediaSession('toggle play/pause', function (media, onSuccess, onError) {
+      var state = String(media.playerState || '').toUpperCase();
+      if (state === 'PAUSED' || state === 'IDLE') {
+        media.play(null, onSuccess, onError);
+        return;
+      }
+      media.pause(null, onSuccess, onError);
+    });
+  };
+
+  window.castSeekBy = function (deltaSeconds) {
+    withCastMediaSession('seek', function (media, onSuccess, onError) {
+      var current = 0;
+      if (typeof media.getEstimatedTime === 'function') {
+        current = media.getEstimatedTime() || 0;
+      } else if (typeof media.currentTime === 'number') {
+        current = media.currentTime;
+      }
+      var req = new chrome.cast.media.SeekRequest();
+      req.currentTime = Math.max(0, current + deltaSeconds);
+      media.seek(req, onSuccess, onError);
+    });
+  };
+
+  window.castStop = function () {
+    var session = currentCastSession();
+    if (!session) {
+      updateCastControls();
+      return;
+    }
+    try {
+      if (castContext && typeof castContext.endCurrentSession === 'function') {
+        castContext.endCurrentSession(true);
+      } else if (typeof session.endSession === 'function') {
+        session.endSession(true);
+      }
+    } catch (err) {
+      console.warn('[homeplate-cast] stop casting failed', err);
+    }
+    setTimeout(updateCastControls, 100);
+  };
+
+  function castMediaRequest() {
+    var mediaInfo = new chrome.cast.media.MediaInfo(currentCastContentURL(), 'application/x-mpegURL');
+    var metadata = new chrome.cast.media.GenericMediaMetadata();
+    metadata.title = chromecastTitle || 'Homeplate stream';
+    mediaInfo.metadata = metadata;
+
+    var request = new chrome.cast.media.LoadRequest(mediaInfo);
+    request.autoplay = true;
+    var startAt = castCurrentTimeSeconds();
+    if (startAt > 0) {
+      request.currentTime = startAt;
+    }
+    return request;
+  }
+
+  function castDirectFromPlayer() {
+    if (!castFrameworkAvailable()) {
+      return Promise.reject(new Error('cast framework unavailable'));
+    }
+
+    var loadRequest = castMediaRequest();
+    function loadIntoSession(session) {
+      if (!session) {
+        return Promise.reject(new Error('cast session unavailable'));
+      }
+      return session.loadMedia(loadRequest);
+    }
+
+    var session = castContext.getCurrentSession();
+    if (session) {
+      return loadIntoSession(session);
+    }
+
+    return castContext.requestSession().then(function () {
+      return loadIntoSession(castContext.getCurrentSession());
+    });
+  }
+
+  window.__onGCastApiAvailable = function (isAvailable) {
+    if (!isAvailable || !window.cast || !cast.framework || !cast.framework.CastContext) {
+      return;
+    }
+    try {
+      castContext = cast.framework.CastContext.getInstance();
+      castContext.setOptions({
+        receiverApplicationId: chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,
+        autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED,
+      });
+      if (cast.framework.CastContextEventType) {
+        castContext.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, updateCastControls);
+        castContext.addEventListener(cast.framework.CastContextEventType.CAST_STATE_CHANGED, updateCastControls);
+      }
+      castFrameworkReady = true;
+      updateCastControls();
+    } catch (err) {
+      console.warn('[homeplate-cast] failed to initialize cast sdk', err);
+    }
+  };
+
+  function updateActionLinks(feed, preserveMediaID) {
+    if (chromecastLink) {
+      chromecastLink.href = castFallbackURL(feed, preserveMediaID);
+    }
+  }
+
+  if (chromecastLink) {
+    chromecastLink.addEventListener('click', function (event) {
+      if (chromecastLaunchMode === 'link') {
+        return;
+      }
+
+      event.preventDefault();
+      if (!castFrameworkAvailable()) {
+        console.warn('[homeplate-cast] direct cast requested but cast sdk unavailable');
+        return;
+      }
+
+      castDirectFromPlayer().catch(function (err) {
+        console.warn('[homeplate-cast] direct cast failed', err);
+      }).then(function () {
+        updateCastControls();
+      });
+    });
+  }
+
+  window.switchStream = function (key, value) {
+    currentSearchParams.set(key, value);
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState({}, '', buildPlaybackURL('/player', selectedFeedValue(), true));
+    }
+    updateActionLinks(selectedFeedValue(), true);
+    loadStreamSource(buildPlaybackURL(streamBasePath, selectedFeedValue(), true), true);
+  };
+
+  feedButtons.forEach(function (button) {
+    setFeedButtonState(button, button.classList.contains('bg-red/15'));
+    button.addEventListener('click', function () {
+      var nextFeed = button.dataset.feed;
+      currentSearchParams.set('feed', nextFeed);
+      currentSearchParams.delete('media_id');
+      updateFeedUI(button);
+      updateActionLinks(nextFeed, false);
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, '', buildPlaybackURL('/player', nextFeed, false));
+      }
+      loadStreamSource(buildPlaybackURL(streamBasePath, nextFeed, false), true);
+    });
+  });
+
+  document.addEventListener('click', function (e) {
+    var d = document.getElementById('advanced-details');
+    if (d && d.open && !d.contains(e.target)) d.removeAttribute('open');
+  });
+
+  var advancedSummary = document.querySelector('#advanced-details summary');
+  if (advancedSummary) {
+    advancedSummary.addEventListener('click', function (event) {
+      if (isTimeshiftLocked()) {
+        event.preventDefault();
+      }
+    });
+  }
+
+  var playbackSettingsSummary = document.querySelector('#playback-settings-card summary');
+  if (playbackSettingsSummary) {
+    playbackSettingsSummary.addEventListener('click', function (event) {
+      if (isTimeshiftLocked()) {
+        event.preventDefault();
+      }
+    });
+  }
+
+  function currentSkipMode() {
+    if (!skipModeSelect) return '';
+    return String(skipModeSelect.value || '').trim();
+  }
+
+  function fetchSkipMarkers() {
+    var url = '/api/comskip?game_pk={{.GamePk}}';
+    var skipMode = currentSkipMode();
+    if (skipMode) {
+      url += '&skip=' + encodeURIComponent(skipMode);
+    }
+    fetch(url)
+      .then(function (r) {
+        return r.text().then(function (rawText) {
+          return { ok: r.ok, status: r.status, rawText: rawText };
+        });
+      })
+      .then(function (res) {
+        console.info('[homeplate-skip] raw marker response', {
+          url: url,
+          status: res.status,
+          body: res.rawText
+        });
+        if (!res.ok) {
+          console.warn('[homeplate-skip] marker request failed', { status: res.status });
+          return;
+        }
+
+        var d = null;
+        try {
+          d = JSON.parse(res.rawText);
+        } catch (err) {
+          console.warn('[homeplate-skip] marker response is not valid JSON', err);
+          return;
+        }
+
+        if (!Array.isArray(d)) {
+          console.warn('[homeplate-skip] markers response not an array', d);
+          return;
+        }
+
+        skipMarkers = d;
+        console.info('[homeplate-skip] markers loaded', {
+          skipMode: skipMode || '(default)',
+          count: d.length,
+          markers: d
+        });
+      })
+      .catch(function (err) {
+        console.warn('[homeplate-skip] failed to fetch markers', err);
+      });
+  }
+
+  window.skipBy = function (s) {
+    if (!video || isTimeshiftLocked()) return;
+    video.currentTime = Math.max(0, video.currentTime + s);
+  };
+  window.jumpNextSkip = function () {
+    if (!video || isTimeshiftLocked()) return;
+    var t = video.currentTime;
+    for (var i = 0; i < skipMarkers.length; i++) {
+      if (skipMarkers[i].end > t + 1) {
+        console.info('[homeplate-skip] manual skip marker', {
+          from: t,
+          to: skipMarkers[i].end,
+          marker: skipMarkers[i]
+        });
+        video.currentTime = skipMarkers[i].end;
+        return;
+      }
+    }
+    console.info('[homeplate-skip] no next marker to skip', { at: t });
+  };
+  window.seekToInning = function () {
+    if (isTimeshiftLocked()) return;
+    var inningEl = document.getElementById('seek-inning');
+    var halfEl   = document.getElementById('seek-half');
+    if (!inningEl || !halfEl) return;
+    fetch('/api/inning-seek?game_pk={{.GamePk}}&inning=' + encodeURIComponent(inningEl.value) + '&half=' + encodeURIComponent(halfEl.value))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.offset_sec !== undefined && video) { video.currentTime = d.offset_sec; return; }
+        if (d && d.error) alert('Inning not found: ' + d.error);
+      })
+      .catch(function () {});
+  };
+  document.addEventListener('keydown', function (e) {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (!video) return;
+    if (e.key === ' ') { e.preventDefault(); video.paused ? video.play() : video.pause(); }
+    if (e.key === 'ArrowLeft')  window.skipBy(-10);
+    if (e.key === 'ArrowRight') window.skipBy(10);
+    if (e.key === 's' || e.key === 'S') window.jumpNextSkip();
+  });
+
+  document.body.addEventListener('htmx:beforeSwap', function () {
+    if (whSaveInterval) { clearInterval(whSaveInterval); whSaveInterval = null; }
+    clearCastStatusInterval();
+    if (player) { try { player.dispose(); } catch(e) {} player = null; video = null; }
+  }, { once: true });
+
+  function showSettingsSavedBadge() {
+    var badge = document.getElementById('settings-saved');
+    if (!badge) return;
+    badge.style.opacity = '1';
+    setTimeout(function () { badge.style.opacity = '0'; }, 1500);
+  }
+
+  function saveQuickSetting(name, value, rollback) {
+    var body = new URLSearchParams({ name: name, value: value });
+    return fetch('/settings/playback/quick', { method: 'POST', body: body })
+      .then(function (r) {
+        if (!r.ok) throw new Error('save failed');
+        showSettingsSavedBadge();
+        fetchSkipMarkers();
+      })
+      .catch(function () {
+        if (typeof rollback === 'function') rollback();
+      });
+  }
+
+  document.querySelectorAll('.quick-setting').forEach(function (cb) {
+    cb.addEventListener('change', function () {
+      saveQuickSetting(cb.dataset.setting, cb.checked ? 'on' : 'off', function () {
+        cb.checked = !cb.checked;
+      });
+    });
+  });
+
+  document.querySelectorAll('.quick-setting-select').forEach(function (select) {
+    select.dataset.prevValue = select.value;
+    select.addEventListener('change', function () {
+      var previous = select.dataset.prevValue;
+      saveQuickSetting(select.dataset.setting, select.value, function () {
+        select.value = previous;
+      }).then(function () {
+        select.dataset.prevValue = select.value;
+      });
+    });
+  });
+
+  var whGamePk = {{.GamePk}};
+  var whFeed   = '{{.Feed}}';
+  var whSaveInterval = null;
+  var whResumePos = 0;
+
+  function whFormatTime(secs) {
+    var h = Math.floor(secs / 3600);
+    var m = Math.floor((secs % 3600) / 60);
+    var s = Math.floor(secs % 60);
+    if (h > 0) return h + 'h ' + (m < 10 ? '0' : '') + m + 'm';
+    return m + 'm ' + (s < 10 ? '0' : '') + s + 's';
+  }
+
+  function whShowResumeBanner(pos) {
+    whResumePos = pos;
+    var banner = document.getElementById('resume-banner');
+    var timeEl = document.getElementById('resume-time');
+    if (!banner || !timeEl) return;
+    timeEl.textContent = whFormatTime(pos);
+    banner.classList.remove('hidden'); banner.classList.add('flex');
+  }
+  function whHideBanner() {
+    var banner = document.getElementById('resume-banner');
+    if (!banner) return;
+    banner.classList.add('hidden'); banner.classList.remove('flex');
+  }
+
+  function whDismissAndForget() {
+    whHideBanner();
+    fetch('/api/watch-progress?game_pk=' + whGamePk + '&feed=' + encodeURIComponent(whFeed), { method: 'DELETE' }).catch(function () {});
+  }
+
+  var whIsTransition = {{if .UseTransitionStream}}true{{else}}false{{end}};
+  if (!whIsTransition) {
+    fetch('/api/watch-progress?game_pk=' + whGamePk + '&feed=' + encodeURIComponent(whFeed))
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || d.position_sec <= 30) return;
+        var dur = d.duration_sec || 0;
+        if (dur > 0 && d.position_sec >= dur - 30) return;
+        whShowResumeBanner(d.position_sec);
+      })
+      .catch(function () {});
+  }
+
+  document.getElementById('resume-yes').addEventListener('click', function () {
+    whHideBanner();
+    if (video && whResumePos > 0) video.currentTime = whResumePos;
+  });
+  document.getElementById('resume-no').addEventListener('click', whHideBanner);
+  document.getElementById('resume-dismiss').addEventListener('click', whDismissAndForget);
+
+  function whStartSaving() {
+    if (whSaveInterval) return;
+    whSaveInterval = setInterval(function () {
+      if (!video || video.paused) return;
+      var pos = video.currentTime;
+      var dur = video.duration || 0;
+      if (!pos || pos <= 0) return;
+      var body = new URLSearchParams({ game_pk: whGamePk, feed: whFeed, position: pos.toFixed(1), duration: dur.toFixed(1) });
+      fetch('/api/watch-progress', { method: 'POST', body: body }).catch(function () {});
+    }, {{.WatchSaveIntervalMs}});
+  }
+
+  {{if .AutoAdvance}}
+  (function autoAdvance() {
+    var pollTimer = setInterval(function () {
+      fetch('/api/player/stream-status?game_pk={{.GamePk}}&check_final=true')
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d && d.is_final) {
+            clearInterval(pollTimer);
+            fetch('/stream_finder?exclude={{.GamePk}}&auto_advance=true&format=json')
+              .then(function (r) { return r.json(); })
+              .then(function (next) {
+                if (next && next.redirect_url) { window.location.href = next.redirect_url; return; }
+                var el = document.getElementById('auto-advance-status');
+                var txt = document.getElementById('auto-advance-status-text');
+                if (el) { el.classList.remove('hidden'); el.classList.add('flex'); }
+                if (txt) txt.textContent = (next && next.message) || 'No more games today';
+              })
+              .catch(function () {});
+          }
+        })
+        .catch(function () {});
+    }, 30000);
+    window.addEventListener('beforeunload', function () { clearInterval(pollTimer); }, { once: true });
+  })();
+  {{end}}
+
+  updateActionLinks(selectedFeedValue(), true);
+  bootPlayer(currentStreamURL, 0);
+})();
+</script>
+{{end}}
+{{template "page-end" .}}
+{{end}}

@@ -1,0 +1,11 @@
+# Binary
+homeplate
+
+# JS tooling
+internal/web/node_modules/
+
+# Generated CSS (built by `make css`)
+internal/web/static/tailwind.css
+
+# docs for now
+docs/
