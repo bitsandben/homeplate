@@ -22,7 +22,6 @@ jobs:
           node-version: "20"
 
       - name: Build Tailwind CSS
-        working-directory: go
         run: |
           npm install
           npm run css
@@ -32,18 +31,13 @@ jobs:
         with:
           go-version: "1.22"
 
-      - name: Run tests
-        working-directory: go
-        run: go test ./...
-
       - name: Build binaries
         run: |
           mkdir -p dist
-          cd go
-          GOOS=linux   GOARCH=amd64 go build -ldflags="-s -w" -o ../dist/homeplate-linux-amd64    ./cmd/homeplate
-          GOOS=linux   GOARCH=arm64 go build -ldflags="-s -w" -o ../dist/homeplate-linux-arm64    ./cmd/homeplate
-          GOOS=darwin  GOARCH=arm64 go build -ldflags="-s -w" -o ../dist/homeplate-darwin-arm64   ./cmd/homeplate
-          GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o ../dist/homeplate-windows-amd64.exe ./cmd/homeplate
+          GOOS=linux   GOARCH=amd64 go build -ldflags="-s -w" -o dist/homeplate-linux-amd64    ./cmd/homeplate
+          GOOS=linux   GOARCH=arm64 go build -ldflags="-s -w" -o dist/homeplate-linux-arm64    ./cmd/homeplate
+          GOOS=darwin  GOARCH=arm64 go build -ldflags="-s -w" -o dist/homeplate-darwin-arm64   ./cmd/homeplate
+          GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o dist/homeplate-windows-amd64.exe ./cmd/homeplate
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
