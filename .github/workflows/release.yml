@@ -22,6 +22,7 @@ jobs:
           node-version: "20"
 
       - name: Build Tailwind CSS
+        working-directory: internal/web
         run: |
           npm install
           npm run css

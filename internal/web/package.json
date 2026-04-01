@@ -2,7 +2,7 @@
   "name": "homeplate-ui",
   "private": true,
   "scripts": {
-    "css": "tailwindcss -c tailwind.config.js -i ./internal/web/static/input.css -o ./internal/web/static/tailwind.css --minify"
+    "css": "tailwindcss -c tailwind.config.js -i ./static/input.css -o ./static/tailwind.css --minify"
   },
   "devDependencies": {
     "tailwindcss": "^3.4.17"
