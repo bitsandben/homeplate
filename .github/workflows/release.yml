@@ -16,16 +16,19 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Verify structure
+        run: |
+          test -f go.mod            || (echo "go.mod not found" && exit 1)
+          test -d cmd/homeplate     || (echo "cmd/homeplate not found" && exit 1)
+          test -f internal/web/package.json || (echo "internal/web/package.json not found" && exit 1)
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
 
       - name: Build Tailwind CSS
-        working-directory: internal/web
-        run: |
-          npm install
-          npm run css
+        run: cd internal/web && npm install && npx tailwindcss -c tailwind.config.js -i ./static/input.css -o ./static/tailwind.css --minify
 
       - name: Set up Go
         uses: actions/setup-go@v5
