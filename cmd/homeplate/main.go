@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	_ "time/tzdata"
 
 	"github.com/bitsandben/homeplate/internal/config"
 	"github.com/bitsandben/homeplate/internal/web"
