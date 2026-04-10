@@ -18,10 +18,10 @@ COPY . ./
 COPY --from=css /build/internal/web/static/tailwind.css ./internal/web/static/tailwind.css
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o homeplate ./cmd/homeplate
 
-FROM scratch
+FROM alpine:3.21
+RUN apk add --no-cache openvpn ca-certificates
 COPY --from=builder /build/homeplate /homeplate
 COPY --from=builder /build/assets /assets
-COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 ENV MLB_DATA_DIR=/data
 ENV MLB_PORT=8080
 VOLUME ["/data"]
