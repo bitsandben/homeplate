@@ -178,15 +178,36 @@
 
   {{if eq .Tab "vpn"}}
   <div class="grid gap-5 lg:grid-cols-2">
-    <form method="POST" action="/vpn/upload" enctype="multipart/form-data" class="card p-5 space-y-4">
-      <div>
-        <p class="eyebrow">OpenVPN config</p>
-        <h2 class="mt-1 text-base font-semibold text-zinc-100">Upload .ovpn file</h2>
-        <p class="mt-2 text-xs text-zinc-500">Stored in your data directory and used by the Start button.</p>
-      </div>
-      <input type="file" name="config" accept=".ovpn" class="input text-xs">
-      <button type="submit" class="btn btn-primary btn-sm">Upload</button>
-    </form>
+    <div class="space-y-5">
+      <form method="POST" action="/vpn/upload" enctype="multipart/form-data" class="card p-5 space-y-4">
+        <div>
+          <p class="eyebrow">OpenVPN config</p>
+          <h2 class="mt-1 text-base font-semibold text-zinc-100">Upload .ovpn file</h2>
+          <p class="mt-2 text-xs text-zinc-500">Stored in your data directory and used by the Start button.</p>
+        </div>
+        <input type="file" name="config" accept=".ovpn" class="input text-xs">
+        <button type="submit" class="btn btn-primary btn-sm">Upload</button>
+      </form>
+
+      <form method="POST" action="/vpn/credentials" class="card p-5 space-y-4">
+        <div>
+          <p class="eyebrow">Auth credentials</p>
+          <h2 class="mt-1 text-base font-semibold text-zinc-100">VPN username &amp; password</h2>
+          <p class="mt-2 text-xs text-zinc-500">Required if your .ovpn file uses <code class="font-mono">auth-user-pass</code> without a credentials file.
+            {{if .VPN.HasCredentials}}<span class="text-emerald-400">Credentials saved.</span>{{end}}
+          </p>
+        </div>
+        <div>
+          <label for="vpn_username" class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500">Username</label>
+          <input id="vpn_username" name="vpn_username" type="text" class="input text-sm" autocomplete="off" placeholder="VPN username">
+        </div>
+        <div>
+          <label for="vpn_password" class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500">Password</label>
+          <input id="vpn_password" name="vpn_password" type="password" class="input text-sm" autocomplete="off" placeholder="VPN password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Save credentials</button>
+      </form>
+    </div>
 
     <div id="vpn-status-widget" hx-get="/partials/vpn-status" hx-trigger="load, every 3s" hx-swap="outerHTML">
       {{template "vpn-status" .VPN}}

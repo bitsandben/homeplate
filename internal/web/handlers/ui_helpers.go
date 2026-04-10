@@ -133,15 +133,16 @@ func defaultAudioTracks() []stream.AudioTrack {
 }
 
 type VPNViewData struct {
-	State       string
-	Connected   bool
-	HasConfig   bool
-	Protocol    string
-	Interface   string
-	KillSwitch  bool
-	RecentLog   []string
-	Error       string
-	StatusClass string
+	State          string
+	Connected      bool
+	HasConfig      bool
+	HasCredentials bool
+	Protocol       string
+	Interface      string
+	KillSwitch     bool
+	RecentLog      []string
+	Error          string
+	StatusClass    string
 }
 
 type CacheEntry struct {
@@ -798,13 +799,14 @@ func clearCacheEntries(h *Handler, key string) error {
 func vpnViewData(h *Handler) VPNViewData {
 	state := string(h.vpnMgr.StatusValue())
 	view := VPNViewData{
-		State:      state,
-		Connected:  h.vpnMgr.StatusValue() == vpnpkg.StatusConnected,
-		HasConfig:  h.vpnMgr.HasConfig(),
-		Protocol:   strings.ToUpper(h.vpnMgr.Protocol()),
-		Interface:  h.vpnMgr.InterfaceName(),
-		KillSwitch: h.cfg.VPNKillSwitch,
-		RecentLog:  h.vpnMgr.RecentLog(20),
+		State:          state,
+		Connected:      h.vpnMgr.StatusValue() == vpnpkg.StatusConnected,
+		HasConfig:      h.vpnMgr.HasConfig(),
+		HasCredentials: h.vpnMgr.HasCredentials(),
+		Protocol:       strings.ToUpper(h.vpnMgr.Protocol()),
+		Interface:      h.vpnMgr.InterfaceName(),
+		KillSwitch:     h.cfg.VPNKillSwitch,
+		RecentLog:      h.vpnMgr.RecentLog(20),
 	}
 
 	switch h.vpnMgr.StatusValue() {

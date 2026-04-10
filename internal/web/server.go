@@ -109,10 +109,12 @@ func (s *Server) setupRoutes() {
 	r.Post("/vpn/start", h.VPNStart)
 	r.Post("/vpn/stop", h.VPNStop)
 	r.Post("/vpn/upload", h.VPNUpload)
+	r.Post("/vpn/credentials", h.VPNSaveCredentials)
 	r.Get("/api/vpn/status", h.VPNStatus)
 	r.Post("/api/vpn/start", h.VPNStart)
 	r.Post("/api/vpn/stop", h.VPNStop)
 	r.Post("/api/vpn/upload", h.VPNUpload)
+	r.Post("/api/vpn/credentials", h.VPNSaveCredentials)
 	r.Post("/api/vpn/killswitch", h.VPNKillSwitch)
 
 	r.Post("/upload", h.UploadCredentials)

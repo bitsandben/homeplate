@@ -27,6 +27,7 @@ type Manager struct {
 	status     Status
 	configPath string
 	logPath    string
+	authPath   string
 	proto      string
 	cmd        *exec.Cmd
 	iface      string
@@ -70,6 +71,7 @@ func (m *Manager) Load(dataDir string) error {
 	m.mu.Lock()
 	m.configPath = path
 	m.logPath = dataDir + "/vpn.log"
+	m.authPath = dataDir + "/vpn-auth.txt"
 	m.proto = DetectProtocol(content)
 	m.mu.Unlock()
 	return nil
@@ -86,6 +88,7 @@ func (m *Manager) SaveConfig(dataDir string, content []byte) (string, error) {
 	m.mu.Lock()
 	m.configPath = path
 	m.logPath = dataDir + "/vpn.log"
+	m.authPath = dataDir + "/vpn-auth.txt"
 	m.proto = DetectProtocol(content)
 	m.mu.Unlock()
 	return path, nil
@@ -118,11 +121,17 @@ func (m *Manager) Start(ctx context.Context) error {
 	m.status = StatusConnecting
 	configPath := m.configPath
 	logPath := m.logPath
+	authPath := m.authPath
 	m.mu.Unlock()
 
 	args := []string{"--config", configPath}
 	if logPath != "" {
 		args = append(args, "--log", logPath)
+	}
+	if authPath != "" {
+		if _, err := os.Stat(authPath); err == nil {
+			args = append(args, "--auth-user-pass", authPath)
+		}
 	}
 	cmd := exec.CommandContext(ctx, "openvpn", args...)
 	m.mu.Lock()
@@ -207,6 +216,32 @@ func (m *Manager) RecentLog(maxLines int) []string {
 		lines = lines[len(lines)-maxLines:]
 	}
 	return lines
+}
+
+func (m *Manager) SaveCredentials(dataDir, username, password string) error {
+	if err := os.MkdirAll(dataDir, 0755); err != nil {
+		return err
+	}
+	path := dataDir + "/vpn-auth.txt"
+	content := username + "\n" + password + "\n"
+	if err := os.WriteFile(path, []byte(content), 0600); err != nil {
+		return err
+	}
+	m.mu.Lock()
+	m.authPath = path
+	m.mu.Unlock()
+	return nil
+}
+
+func (m *Manager) HasCredentials() bool {
+	m.mu.RLock()
+	authPath := m.authPath
+	m.mu.RUnlock()
+	if authPath == "" {
+		return false
+	}
+	_, err := os.Stat(authPath)
+	return err == nil
 }
 
 func (m *Manager) setStatus(s Status) {

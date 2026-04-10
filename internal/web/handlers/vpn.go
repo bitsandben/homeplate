@@ -116,6 +116,41 @@ func (h *Handler) VPNUpload(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (h *Handler) VPNSaveCredentials(w http.ResponseWriter, r *http.Request) {
+	if strings.Contains(strings.ToLower(r.Header.Get("Content-Type")), "application/json") {
+		var payload struct {
+			Username string `json:"username"`
+			Password string `json:"password"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+			writeError(w, http.StatusBadRequest, "invalid JSON")
+			return
+		}
+		if err := h.vpnMgr.SaveCredentials(h.cfg.DataDir, payload.Username, payload.Password); err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]string{"status": "saved"})
+		return
+	}
+
+	if err := r.ParseForm(); err != nil {
+		redirectWithQuery(w, r, "/settings", map[string]string{"tab": "vpn", "error": "Invalid form."})
+		return
+	}
+	username := strings.TrimSpace(r.FormValue("vpn_username"))
+	password := r.FormValue("vpn_password")
+	if username == "" || password == "" {
+		redirectWithQuery(w, r, "/settings", map[string]string{"tab": "vpn", "error": "Username and password are required."})
+		return
+	}
+	if err := h.vpnMgr.SaveCredentials(h.cfg.DataDir, username, password); err != nil {
+		redirectWithQuery(w, r, "/settings", map[string]string{"tab": "vpn", "error": err.Error()})
+		return
+	}
+	redirectWithQuery(w, r, "/settings", map[string]string{"tab": "vpn", "message": "VPN credentials saved."})
+}
+
 func (h *Handler) VPNKillSwitch(w http.ResponseWriter, r *http.Request) {
 	var payload struct {
 		Enabled bool `json:"enabled"`
