@@ -229,19 +229,19 @@
 
   fetchSkipMarkers();
 
-function waitForVideoJS(timeoutMs) {
-  var startedAt = Date.now();
+  function waitForVideoJS(timeoutMs) {
+    var startedAt = Date.now();
 
-  return new Promise(function (resolve) {
-    function check() {
-      if (typeof videojs !== 'undefined') return resolve(true);
-      if (Date.now() - startedAt >= timeoutMs) return resolve(false);
-      setTimeout(check, 50);
-    }
+    return new Promise(function (resolve) {
+      function check() {
+        if (typeof videojs !== 'undefined') return resolve(true);
+        if (Date.now() - startedAt >= timeoutMs) return resolve(false);
+        setTimeout(check, 50);
+      }
 
-    check();
-  });
-}
+      check();
+    });
+  }
 
   function resolveVideoElement() {
     var vjsEl = document.getElementById('mlb-player_html5_api');
