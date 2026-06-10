@@ -1102,14 +1102,14 @@
   {{end}}
 
   updateActionLinks(selectedFeedValue(), true);
-     waitForVideoJS(3000).then(function (ready){
-         if(!ready){
-             showStreamError('vide.js failed to load')
-             return
-         }
+  waitForVideoJS(3000).then(function (ready) {
+    if (!ready) {
+      showStreamError('video.js failed to load');
+      return;
+    }
 
-
-         bootPlayer(currentStreamURL, 0);})
+    bootPlayer(currentStreamURL, 0);
+  });
 })();
 </script>
 {{end}}
