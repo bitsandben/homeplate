@@ -229,6 +229,20 @@
 
   fetchSkipMarkers();
 
+  function waitForVideoJS(timeoutMs) {
+    var startedAt = Date.now();
+
+    return new Promise(function (resolve) {
+      function check() {
+        if (typeof videojs !== 'undefined') return resolve(true);
+        if (Date.now() - startedAt >= timeoutMs) return resolve(false);
+        setTimeout(check, 50);
+      }
+
+      check();
+    });
+  }
+
   function resolveVideoElement() {
     var vjsEl = document.getElementById('mlb-player_html5_api');
     video = vjsEl || document.getElementById('mlb-player');
@@ -1088,7 +1102,14 @@
   {{end}}
 
   updateActionLinks(selectedFeedValue(), true);
-  bootPlayer(currentStreamURL, 0);
+  waitForVideoJS(3000).then(function (ready) {
+    if (!ready) {
+      showStreamError('video.js failed to load');
+      return;
+    }
+
+    bootPlayer(currentStreamURL, 0);
+  });
 })();
 </script>
 {{end}}

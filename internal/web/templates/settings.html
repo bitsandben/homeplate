@@ -24,7 +24,7 @@
   {{$tab := .Tab}}
   <div class="-mx-1 overflow-x-auto border-b border-white/5 pb-px">
     <div class="flex min-w-max gap-1 px-1">
-      {{range $t := (slice (dict "key" "general" "label" "General") (dict "key" "playback" "label" "Playback") (dict "key" "vpn" "label" "VPN (Beta)") (dict "key" "cache" "label" "Cache") (dict "key" "advanced" "label" "Advanced"))}}
+      {{range $t := (slice (dict "key" "general" "label" "General") (dict "key" "playback" "label" "Playback") (dict "key" "cache" "label" "Cache") (dict "key" "advanced" "label" "Advanced"))}}
       <a href="/settings?tab={{$t.key}}" class="relative whitespace-nowrap px-4 py-2.5 text-sm font-medium transition-colors
         {{if eq $t.key $tab}}text-zinc-100 after:absolute after:inset-x-0 after:-bottom-px after:h-px after:bg-red{{else}}text-zinc-500 hover:text-zinc-300{{end}}">
         {{$t.label}}
